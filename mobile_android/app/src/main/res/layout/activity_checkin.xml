@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="22dp" android:background="#15171B">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/brand_exit" android:contentDescription="@string/app_name" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView style="@style/Evac.Brand" android:id="@+id/brandTitle" android:text="@string/app_name" />
+                <TextView style="@style/Evac.HeaderLabel" android:text="@string/checkin_text_evacuation_management" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+            <TextView style="@style/Evac.Label" android:text="@string/checkin_text_assembly_accountability" />
+            <TextView style="@style/Evac.Title" android:text="@string/checkin_text_let_your_team_know" />
+            <TextView style="@style/Evac.Body" android:text="@string/checkin_text_complete_check_in_when_you_have_reached_the_designated_as" />
+            <LinearLayout style="@style/Evac.Card" android:id="@+id/networkStateBanner">
+                <TextView style="@style/Evac.Body" android:id="@+id/networkStateText" android:text="@string/checkin_text_checking_connection" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/checkin_text_01_confirm_arrival" />
+                <TextView style="@style/Evac.Body" android:id="@+id/arrivalStatusText" android:text="@string/checkin_text_waiting_for_arrival_verification" />
+                <Button style="@style/Evac.Primary" android:id="@+id/detectArrivalButton" android:text="@string/checkin_text_check_assembly_arrival" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/manualArrivalButton" android:text="@string/checkin_text_confirm_arrival_manually" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card" android:id="@+id/biometricsCard" android:visibility="gone">
+                <TextView style="@style/Evac.Label" android:text="@string/checkin_text_02_identity_verification" />
+                <TextView style="@style/Evac.Body" android:id="@+id/studentVerifiedText" android:text="@string/checkin_text_student_identity" />
+                <TextView style="@style/Evac.Body" android:id="@+id/faceStatusText" android:text="@string/checkin_text_use_the_camera_to_capture_your_identity_photo" />
+                <Button style="@style/Evac.Primary" android:id="@+id/captureFaceButton" android:text="@string/checkin_text_open_camera" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card" android:id="@+id/companionCard" android:visibility="gone">
+                <TextView style="@style/Evac.Label" android:text="@string/checkin_text_assist_a_classmate" />
+                <TextView style="@style/Evac.Body" android:text="@string/checkin_text_help_a_classmate_complete_assembly_check_in" />
+                <EditText style="@style/Evac.Input" android:id="@+id/peerStudentIdInput" android:hint="@string/checkin_hint_classmate_student_id" android:inputType="text" android:importantForAutofill="no" />
+                <TextView style="@style/Evac.Body" android:id="@+id/peerNameText" android:text="@string/checkin_text_enter_an_id_to_verify" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/verifyPeerButton" android:text="@string/checkin_text_verify_classmate" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/capturePeerFaceButton" android:text="@string/checkin_text_open_camera_for_classmate" android:enabled="false" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/checkin_text_need_help" />
+                <TextView style="@style/Evac.Body" android:text="@string/checkin_text_send_an_alert_to_the_safety_team_if_you_need_assistance" />
+                <Button style="@style/Evac.Primary" android:id="@+id/distressButton" android:text="@string/checkin_text_request_assistance" />
+            </LinearLayout>
+            <Button style="@style/Evac.Secondary" android:id="@+id/backToDashboardButton" android:text="@string/checkin_text_back_to_dashboard" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

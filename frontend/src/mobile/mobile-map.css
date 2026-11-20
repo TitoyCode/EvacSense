@@ -1,0 +1,52 @@
+html, body, #root { min-height: 100%; }
+.mobile-map { padding: 22px 16px 24px; background: var(--canvas); }
+.mobile-map-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.mobile-map h1 { font-size: 25px; letter-spacing: -.8px; margin-top: 7px; }
+.mobile-map h2 { font-size: 19px; margin: 8px 0; }
+.mobile-selects { display: grid; gap: 12px; }
+.mobile-selects label { font-size: 11px; }
+.mobile-selects label svg { vertical-align: -2px; }
+.mobile-selects select { font-size: 13px; min-height: 46px; }
+.mobile-location-note { font-size: 11px; line-height: 1.6; color: var(--muted); margin: 10px 0; }
+.mobile-floors { display: flex; overflow-x: auto; gap: 6px; padding: 6px 0 12px; }
+.mobile-floors button { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 4px; min-height: 42px; padding: 10px 9px; background: white; color: var(--muted); font-size: 11px; }
+.mobile-floors .active { background: var(--rail); color: white; border-color: var(--rail); }
+.mobile-scene { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.mobile-scene .building-scene { height: 300px; min-height: 300px; }
+.mobile-scene .scene-svg { min-height: 0; }
+.mobile-scene .scene-view-toggle { top: 12px; left: 12px; }
+.mobile-scene .scene-context { top: 56px; left: 14px; font-size: 9px; }
+.mobile-scene .scene-controls { right: 10px; bottom: 35px; }
+.mobile-scene .scene-controls button { width: 33px; height: 33px; }
+.mobile-scene .scene-compass { display: none; }
+.mobile-scene .scene-hint { font-size: 9px; left: 12px; bottom: 12px; transform: none; }
+.mobile-legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 12px 2px 18px; font-size: 9px; color: var(--muted); }
+.mobile-legend span { display: flex; gap: 5px; align-items: center; }
+.mobile-legend i { width: 8px; height: 8px; border-radius: 2px; }
+.mobile-legend .legend-room { background: var(--map-room); border: 1px solid var(--map-outline); }
+.mobile-legend .legend-stairs { background: var(--map-stairs); border: 1px solid var(--map-stair-outline); }
+.mobile-legend .legend-assembly { background: var(--map-assembly); border: 1px solid var(--map-assembly-outline); }
+.legend-route { background: var(--route); }
+.legend-position { background: #426b9b; border-radius: 50% !important; }
+.mobile-location-card { display: flex; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 5px; background: white; margin-bottom: 14px; }
+.mobile-location-card > svg { flex: 0 0 auto; margin-top: 2px; color: var(--signal); }
+.mobile-location-card.tracking > svg { color: #426b9b; }
+.mobile-location-card h2 { font-size: 16px; margin: 6px 0; }
+.mobile-location-card p, .mobile-location-card small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.mobile-location-card small { display: block; margin-top: 6px; }
+.mobile-location-card .button { margin-top: 12px; }
+.mobile-live-instruction { display: flex; gap: 12px; padding: 15px; margin-bottom: 10px; background: var(--success-soft); border: 1px solid #cee3d8; border-radius: 5px; color: var(--success); }
+.mobile-live-instruction > svg { flex: 0 0 auto; margin-top: 4px; }
+.mobile-live-instruction p { margin-top: 6px; font-size: 12px; line-height: 1.7; color: #254b3d; }
+.mobile-follow { margin: 0 0 12px; }
+.mobile-map-help > svg { vertical-align: -3px; margin-right: 5px; }
+.mobile-route-card { background: white; border: 1px solid var(--line); padding: 18px; border-radius: 6px; }
+.mobile-route-card > .button { width: 100%; min-height: 46px; justify-content: center; margin-top: 8px; }
+.mobile-direction { border-top: 1px solid var(--line); padding-top: 18px; }
+.mobile-direction p { margin: 10px 0 18px; line-height: 1.7; font-size: 14px; }
+.mobile-direction > div { display: flex; justify-content: space-between; gap: 10px; }
+.mobile-direction .button { min-height: 44px; }
+.mobile-direction small { display: block; margin-top: 12px; color: var(--muted); font-size: 10px; }
+.mobile-map .notice { margin: 12px 0; line-height: 1.6; }
+.mobile-map-help, .mobile-map-empty p { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.mobile-map-empty { min-height: 290px; padding: 38px 22px; display: grid; align-content: center; gap: 16px; text-align: center; justify-items: center; }

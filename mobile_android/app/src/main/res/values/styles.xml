@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <style name="Theme.EvacSense" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#15171B</item>
+        <item name="colorPrimaryDark">#15171B</item>
+        <item name="colorAccent">#CE2E3F</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#15171B</item>
+        <item name="android:navigationBarColor">#15171B</item>
+        <item name="android:windowBackground">#F3F4F6</item>
+        <item name="android:colorControlHighlight">#1ACE2E3F</item>
+    </style>
+    <style name="Evac">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+    <style name="Evac.Body">
+        <item name="android:textColor">#68717E</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+    </style>
+    <style name="Evac.Title" parent="Evac.Body">
+        <item name="android:textColor">#181C23</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:layout_marginTop">10dp</item>
+    </style>
+    <style name="Evac.Label" parent="Evac.Body">
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+    <style name="Evac.Brand" parent="Evac.Body">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">2dp</item>
+    </style>
+    <style name="Evac.HeaderLabel" parent="Evac.Label">
+        <item name="android:textColor">#A9AEB8</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginBottom">0dp</item>
+    </style>
+    <style name="Evac.Input">
+        <item name="android:layout_height">50dp</item>
+        <item name="android:background">@drawable/bg_input_field</item>
+        <item name="android:padding">13dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#181C23</item>
+        <item name="android:textColorHint">#9299A4</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+    <style name="Evac.Primary">
+        <item name="android:layout_height">50dp</item>
+        <item name="android:background">@drawable/btn_primary</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+    <style name="Evac.Secondary" parent="Evac.Primary">
+        <item name="android:background">@drawable/btn_secondary</item>
+        <item name="android:textColor">#181C23</item>
+    </style>
+    <style name="Evac.Card">
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_glass_panel</item>
+        <item name="android:padding">18dp</item>
+        <item name="android:layout_marginBottom">16dp</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!tools/
+!tools/start-local.cjs
+!tools/campuses.cjs

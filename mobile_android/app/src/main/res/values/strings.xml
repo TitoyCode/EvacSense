@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EvacSense</string>
+    <string name="checkin_text_evacuation_management" formatted="false">EVACUATION MANAGEMENT</string>
+    <string name="checkin_text_assembly_accountability" formatted="false">ASSEMBLY ACCOUNTABILITY</string>
+    <string name="checkin_text_let_your_team_know" formatted="false">Let your team know.</string>
+    <string name="checkin_text_complete_check_in_when_you_have_reached_the_designated_as" formatted="false">Complete check-in when you have reached the designated assembly area.</string>
+    <string name="checkin_text_checking_connection" formatted="false">Checking connection…</string>
+    <string name="checkin_text_01_confirm_arrival" formatted="false">01 / CONFIRM ARRIVAL</string>
+    <string name="checkin_text_waiting_for_arrival_verification" formatted="false">Waiting for arrival verification.</string>
+    <string name="checkin_text_check_assembly_arrival" formatted="false">Check assembly arrival</string>
+    <string name="checkin_text_confirm_arrival_manually" formatted="false">Check in with a marshal</string>
+    <string name="checkin_text_02_identity_verification" formatted="false">02 / IDENTITY VERIFICATION</string>
+    <string name="checkin_text_student_identity" formatted="false">Student identity</string>
+    <string name="checkin_text_use_the_camera_to_capture_your_identity_photo" formatted="false">Use the camera to capture your identity photo.</string>
+    <string name="checkin_text_attempts_remaining_3" formatted="false">Attempts remaining: 3</string>
+    <string name="checkin_text_open_camera" formatted="false">Open camera</string>
+    <string name="checkin_text_assist_a_classmate" formatted="false">ASSIST A CLASSMATE</string>
+    <string name="checkin_text_help_a_classmate_complete_assembly_check_in" formatted="false">Help a classmate complete assembly check-in.</string>
+    <string name="checkin_hint_classmate_student_id" formatted="false">Classmate student ID</string>
+    <string name="checkin_text_enter_an_id_to_verify" formatted="false">Enter an ID to verify.</string>
+    <string name="checkin_text_verify_classmate" formatted="false">Verify classmate</string>
+    <string name="checkin_text_open_camera_for_classmate" formatted="false">Open camera for classmate</string>
+    <string name="checkin_text_need_help" formatted="false">NEED HELP?</string>
+    <string name="checkin_text_send_an_alert_to_the_safety_team_if_you_need_assistance" formatted="false">Send an alert to the safety team if you need assistance.</string>
+    <string name="checkin_text_request_assistance" formatted="false">Request assistance</string>
+    <string name="checkin_text_back_to_dashboard" formatted="false">Back to dashboard</string>
+    <string name="connection_text_server_connection" formatted="false">SERVER CONNECTION</string>
+    <string name="connection_text_connect_your_campus" formatted="false">Connect your campus.</string>
+    <string name="connection_text_use_the_same_backend_as_the_web_application_your_saved" formatted="false">Use the same backend as the web application. Your saved address applies to sign-in, building plans, check-in, and alerts.</string>
+    <string name="connection_text_server_address" formatted="false">Server address</string>
+    <string name="connection_hint_http_10_0_2_2_5000" formatted="false">http://10.0.2.2:5000/</string>
+    <string name="connection_text_android_emulator_http_10_0_2_2_5000_physical_phone_use" formatted="false">Android emulator: http://10.0.2.2:5000/ Physical phone: use the server computer address on the same Wi-Fi.</string>
+    <string name="connection_text_use_emulator_address" formatted="false">Use emulator address</string>
+    <string name="connection_text_test_connection" formatted="false">Test connection</string>
+    <string name="connection_text_connection_has_not_been_tested" formatted="false">Connection has not been tested.</string>
+    <string name="connection_text_save_connection" formatted="false">Save connection</string>
+    <string name="connection_text_changing_servers_signs_you_out_so_your_session_stays_w" formatted="false">Changing servers signs you out so your session stays with the correct campus.</string>
+    <string name="connection_text_back" formatted="false">Back</string>
+    <string name="dashboard_text_student_portal" formatted="false">STUDENT PORTAL</string>
+    <string name="dashboard_text_your_safety_in_view" formatted="false">Your safety, in view.</string>
+    <string name="dashboard_text_your_campus_evacuation_companion" formatted="false">Your campus evacuation companion.</string>
+    <string name="dashboard_text_evacuation_plan" formatted="false">EVACUATION PLAN</string>
+    <string name="dashboard_text_know_your_route" formatted="false">Know your route.</string>
+    <string name="dashboard_text_explore_your_building_and_follow_floor_by_floor_directi" formatted="false">Explore your building and follow floor-by-floor directions to an assembly area.</string>
+    <string name="dashboard_text_open_building_map" formatted="false">Open building map  →</string>
+    <string name="dashboard_text_assembly_accountability" formatted="false">ASSEMBLY &amp; ACCOUNTABILITY</string>
+    <string name="dashboard_text_confirm_you_are_safe" formatted="false">Confirm you are safe.</string>
+    <string name="dashboard_text_check_in_after_reaching_the_designated_assembly_area" formatted="false">Check in after reaching the designated assembly area.</string>
+    <string name="dashboard_text_assembly_check_in" formatted="false">Assembly check-in</string>
+    <string name="dashboard_text_identity_photo" formatted="false">IDENTITY PHOTO</string>
+    <string name="dashboard_text_photo_status" formatted="false">Photo status</string>
+    <string name="dashboard_content_escription_registered_identity_photo" formatted="false">Registered identity photo</string>
+    <string name="dashboard_text_register_photo" formatted="false">Register photo</string>
+    <string name="dashboard_text_follow_campus_marshals_and_posted_exit_signs" formatted="false">Follow campus marshals and posted exit signs.</string>
+    <string name="dashboard_text_connection_settings" formatted="false">Connection settings</string>
+    <string name="dashboard_text_sign_out" formatted="false">Sign out</string>
+    <string name="login_text_campus_safety" formatted="false">CAMPUS SAFETY</string>
+    <string name="login_text_ready_when_it_matters" formatted="false">Ready when it matters.</string>
+    <string name="login_text_sign_in_to_access_your_building_plan_evacuation_route_and_a" formatted="false">Sign in to access your building plan, evacuation route, and assembly check-in.</string>
+    <string name="login_text_welcome_back" formatted="false">WELCOME BACK</string>
+    <string name="login_text_institutional_email" formatted="false">Institutional email</string>
+    <string name="login_hint_name_student_cit_edu" formatted="false">Institutional email</string>
+    <string name="login_text_password" formatted="false">Password</string>
+    <string name="login_hint_enter_your_password" formatted="false">Enter your password</string>
+    <string name="login_content_escription_show_or_hide_password" formatted="false">Show or hide password</string>
+    <string name="login_text_unable_to_sign_in" formatted="false">Unable to sign in.</string>
+    <string name="login_text_sign_in" formatted="false">Sign in</string>
+    <string name="login_text_forgot_password" formatted="false">Forgot password?</string>
+    <string name="login_text_create_an_institutional_account" formatted="false">Create an institutional account</string>
+    <string name="navigation_text_back" formatted="false">‹ Back</string>
+    <string name="navigation_text_evacsense_building_map" formatted="false">EvacSense / Building map</string>
+    <string name="navigation_text_need_assistance" formatted="false">Need assistance?</string>
+    <string name="presence_text_classroom_localization" formatted="false">Classroom Localization</string>
+    <string name="presence_text_automatic_pre_drill_baseline_mapping" formatted="false">Automatic pre-drill baseline mapping</string>
+    <string name="presence_text_scanning_local_ap_networks" formatted="false">Scanning local AP networks...</string>
+    <string name="presence_text_trigger_localization" formatted="false">Trigger Localization</string>
+    <string name="presence_text_location_verified" formatted="false">LOCATION VERIFIED</string>
+    <string name="presence_text_room_401_cs_lab_1" formatted="false">Room 401 (CS Lab 1)</string>
+    <string name="presence_text_floor_4_building_college_of_computer_studies" formatted="false">Floor: 4 | Building: College of Computer Studies</string>
+    <string name="presence_text_triangulation_fallback_override" formatted="false">Triangulation Fallback Override</string>
+    <string name="presence_text_log_manual_origin" formatted="false">Log Manual Origin</string>
+    <string name="presence_text_back_to_dashboard" formatted="false">Back to Dashboard</string>
+    <string name="register_text_create_account" formatted="false">Create Account</string>
+    <string name="register_text_campus_evacuation" formatted="false">CAMPUS EVACUATION</string>
+    <string name="register_text_select_profile_role" formatted="false">Select Profile Role</string>
+    <string name="register_text_full_name" formatted="false">Full Name</string>
+    <string name="register_hint_e_g_maria_santos" formatted="false">e.g. Maria Santos</string>
+    <string name="register_text_institutional_email" formatted="false">Institutional Email</string>
+    <string name="register_hint_username_student_cit_edu_or_cit_edu" formatted="false">Institutional email</string>
+    <string name="register_text_student_or_employee_id" formatted="false">Student or Employee ID</string>
+    <string name="register_hint_e_g_usr_006" formatted="false">e.g. USR-006</string>
+    <string name="register_text_create_password" formatted="false">Create Password</string>
+    <string name="register_hint" formatted="false">••••••••••••</string>
+    <string name="register_text_submit_registration" formatted="false">Submit Registration</string>
+    <string name="register_text_return_to_login" formatted="false">Return to Login</string>
+    <string name="teacher_dashboard_text_teacher_portal" formatted="false">TEACHER PORTAL</string>
+    <string name="teacher_dashboard_text_your_classroom_accounted_for" formatted="false">Your classroom, accounted for.</string>
+    <string name="teacher_dashboard_text_welcome" formatted="false">Welcome</string>
+    <string name="teacher_dashboard_text_classroom_location" formatted="false">CLASSROOM LOCATION</string>
+    <string name="teacher_dashboard_text_location_not_yet_detected" formatted="false">Location not yet detected.</string>
+    <string name="teacher_dashboard_text_scan_classroom_wi_fi" formatted="false">Scan classroom Wi-Fi</string>
+    <string name="teacher_dashboard_text_open_building_map" formatted="false">Open building map</string>
+    <string name="teacher_dashboard_text_classroom_roster" formatted="false">CLASSROOM ROSTER</string>
+    <string name="dashboard_remove_photo">Remove check-in photo</string>
+</resources>

@@ -1,0 +1,66 @@
+# Node dependencies
+node_modules/
+.npm-cache/
+.review/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Databases and environment files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+*.key
+*service-account*.json
+CIT-Test-Logins-*.md
+.vercel/
+.firebase/
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Android Studio and Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+google-services.json
+/mobile_android/app/src/main/assets/map/
+/mobile-logs/
+
+# Java Maven build outputs
+target/
+**/target/
+*.jar
+!/mobile_android/gradle/wrapper/gradle-wrapper.jar
+/campus-data/
+
+# Files shipped with the portable transfer
+/TRANSFER-MANIFEST.json
+/*.docx
+/*_extracted_full.md
+/extract_full.py

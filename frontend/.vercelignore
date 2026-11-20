@@ -1,0 +1,6 @@
+build
+node_modules
+public/EvacSense-Mobile.apk
+.env*
+server/*.test.cjs
+*.log

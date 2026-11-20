@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="22dp" android:background="#15171B">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/brand_exit" android:contentDescription="@string/app_name" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView style="@style/Evac.Brand" android:id="@+id/brandTitle" android:text="@string/app_name" />
+                <TextView style="@style/Evac.HeaderLabel" android:text="@string/checkin_text_evacuation_management" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+            <TextView style="@style/Evac.Label" android:text="@string/teacher_dashboard_text_teacher_portal" />
+            <TextView style="@style/Evac.Title" android:text="@string/teacher_dashboard_text_your_classroom_accounted_for" />
+            <TextView style="@style/Evac.Body" android:id="@+id/tvTeacherName" android:text="@string/teacher_dashboard_text_welcome" />
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/teacher_dashboard_text_classroom_location" />
+                <TextView style="@style/Evac.Body" android:id="@+id/tvCurrentRoom" android:text="@string/teacher_dashboard_text_location_not_yet_detected" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/btnRefreshLocation" android:text="@string/teacher_dashboard_text_scan_classroom_wi_fi" />
+            </LinearLayout>
+            <Button style="@style/Evac.Primary" android:id="@+id/teacherMapButton" android:text="@string/teacher_dashboard_text_open_building_map" />
+            <TextView style="@style/Evac.Label" android:text="@string/teacher_dashboard_text_classroom_roster" />
+            <LinearLayout android:id="@+id/llStudentList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/teacherConnectionButton" android:text="@string/dashboard_text_connection_settings" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/btnLogout" android:text="@string/dashboard_text_sign_out" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

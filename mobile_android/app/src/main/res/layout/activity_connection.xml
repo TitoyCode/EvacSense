@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="22dp" android:background="#15171B">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/brand_exit" android:contentDescription="@string/app_name" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView style="@style/Evac.Brand" android:id="@+id/brandTitle" android:text="@string/app_name" />
+                <TextView style="@style/Evac.HeaderLabel" android:text="@string/checkin_text_evacuation_management" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+            <TextView style="@style/Evac.Label" android:text="@string/connection_text_server_connection" />
+            <TextView style="@style/Evac.Title" android:text="@string/connection_text_connect_your_campus" />
+            <TextView style="@style/Evac.Body" android:text="@string/connection_text_use_the_same_backend_as_the_web_application_your_saved" />
+            <TextView style="@style/Evac.Label" android:text="@string/connection_text_server_address" />
+            <EditText style="@style/Evac.Input" android:id="@+id/serverUrlInput" android:hint="@string/connection_text_server_address" android:inputType="textUri" android:importantForAutofill="no" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/emulatorAddressButton" android:text="@string/connection_text_use_emulator_address" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/testConnectionButton" android:text="@string/connection_text_test_connection" />
+            <TextView style="@style/Evac.Body" android:id="@+id/connectionStatus" android:text="@string/connection_text_connection_has_not_been_tested" />
+            <Button style="@style/Evac.Primary" android:id="@+id/saveConnectionButton" android:text="@string/connection_text_save_connection" />
+            <TextView style="@style/Evac.Body" android:text="@string/connection_text_changing_servers_signs_you_out_so_your_session_stays_w" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/settingsBackButton" android:text="@string/connection_text_back" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

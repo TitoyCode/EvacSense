@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="22dp" android:background="#15171B">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/brand_exit" android:contentDescription="@string/app_name" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView style="@style/Evac.Brand" android:id="@+id/brandTitle" android:text="@string/app_name" />
+                <TextView style="@style/Evac.HeaderLabel" android:text="@string/checkin_text_evacuation_management" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+            <TextView style="@style/Evac.Label" android:text="@string/login_text_campus_safety" />
+            <TextView style="@style/Evac.Title" android:text="@string/login_text_ready_when_it_matters" />
+            <TextView style="@style/Evac.Body" android:text="@string/login_text_sign_in_to_access_your_building_plan_evacuation_route_and_a" />
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/login_text_welcome_back" />
+                <com.google.android.gms.common.SignInButton android:id="@+id/googleLoginButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+                <LinearLayout android:id="@+id/demoLoginFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/Evac.Body" android:text="@string/login_text_institutional_email" />
+                <EditText style="@style/Evac.Input" android:id="@+id/emailInput" android:hint="@string/login_hint_name_student_cit_edu" android:inputType="textEmailAddress" android:autofillHints="emailAddress" />
+                <TextView style="@style/Evac.Body" android:text="@string/login_text_password" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <EditText style="@style/Evac.Input" android:layout_width="0dp" android:layout_weight="1" android:id="@+id/passwordInput" android:hint="@string/login_hint_enter_your_password" android:inputType="textPassword" android:autofillHints="password" />
+                    <ImageView android:id="@+id/passwordToggle" android:layout_width="48dp" android:layout_height="48dp" android:padding="14dp" android:src="@android:drawable/ic_menu_view" app:tint="#68717E" android:contentDescription="@string/login_content_escription_show_or_hide_password" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" />
+                </LinearLayout>
+                <Button style="@style/Evac.Primary" android:id="@+id/loginButton" android:text="@string/login_text_sign_in" />
+                <TextView style="@style/Evac.Body" android:id="@+id/recoveryButton" android:text="@string/login_text_forgot_password" android:padding="12dp" android:gravity="center" android:textColor="#CE2E3F" android:clickable="true" android:focusable="true" />
+                </LinearLayout>
+                <TextView style="@style/Evac.Body" android:id="@+id/errorText" android:text="@string/login_text_unable_to_sign_in" android:visibility="gone" android:textColor="#CE2E3F" />
+                <ProgressBar android:id="@+id/loadingProgress" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:visibility="gone" />
+            </LinearLayout>
+            <TextView style="@style/Evac.Body" android:id="@+id/goToRegisterButton" android:text="@string/login_text_create_an_institutional_account" android:padding="12dp" android:gravity="center" android:clickable="true" android:focusable="true" android:visibility="gone" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/connectionButton" android:text="@string/dashboard_text_connection_settings" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

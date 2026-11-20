@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="22dp" android:background="#15171B">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/brand_exit" android:contentDescription="@string/app_name" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView style="@style/Evac.Brand" android:id="@+id/brandTitle" android:text="@string/app_name" />
+                <TextView style="@style/Evac.HeaderLabel" android:text="@string/checkin_text_evacuation_management" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+            <TextView style="@style/Evac.Label" android:text="@string/dashboard_text_student_portal" />
+            <TextView style="@style/Evac.Title" android:id="@+id/titleText" android:text="@string/dashboard_text_your_safety_in_view" />
+            <TextView style="@style/Evac.Body" android:id="@+id/detailsText" android:text="@string/dashboard_text_your_campus_evacuation_companion" />
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/dashboard_text_evacuation_plan" />
+                <TextView style="@style/Evac.Title" android:text="@string/dashboard_text_know_your_route" android:textSize="22sp" />
+                <TextView style="@style/Evac.Body" android:text="@string/dashboard_text_explore_your_building_and_follow_floor_by_floor_directi" />
+                <Button style="@style/Evac.Primary" android:id="@+id/navigationButton" android:text="@string/dashboard_text_open_building_map" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/dashboard_text_assembly_accountability" />
+                <TextView style="@style/Evac.Title" android:text="@string/dashboard_text_confirm_you_are_safe" android:textSize="22sp" />
+                <TextView style="@style/Evac.Body" android:text="@string/dashboard_text_check_in_after_reaching_the_designated_assembly_area" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/checkInButton" android:text="@string/dashboard_text_assembly_check_in" />
+            </LinearLayout>
+            <LinearLayout style="@style/Evac.Card" android:id="@+id/photoContainer">
+                <TextView style="@style/Evac.Label" android:text="@string/dashboard_text_identity_photo" />
+                <TextView style="@style/Evac.Body" android:id="@+id/photoStatusText" android:text="@string/dashboard_text_photo_status" />
+                <ImageView android:id="@+id/studentPhotoFrame" android:layout_width="96dp" android:layout_height="96dp" android:layout_marginBottom="12dp" android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@string/dashboard_content_escription_registered_identity_photo" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/registerPhotoButton" android:text="@string/dashboard_text_register_photo" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/removePhotoButton" android:text="@string/dashboard_remove_photo" android:visibility="gone" />
+            </LinearLayout>
+            <TextView style="@style/Evac.Body" android:id="@+id/actionText" android:text="@string/dashboard_text_follow_campus_marshals_and_posted_exit_signs" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/connectionButton" android:text="@string/dashboard_text_connection_settings" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/logoutButton" android:text="@string/dashboard_text_sign_out" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

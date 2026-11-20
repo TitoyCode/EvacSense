@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F3F4F6">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp" android:gravity="center_horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/presence_text_classroom_localization" android:textColor="#181C23" android:textSize="24sp" android:textStyle="bold" android:layout_marginTop="24dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/presence_text_automatic_pre_drill_baseline_mapping" android:textColor="#68717E" android:textSize="12sp" android:layout_marginBottom="24dp" />
+        <LinearLayout android:id="@+id/scanCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#FFFFFF" android:padding="24dp" android:gravity="center" android:layout_marginBottom="24dp" android:elevation="4dp">
+            <View android:id="@+id/radarSweep" android:layout_width="100dp" android:layout_height="100dp" android:background="#FFFFFF" android:layout_marginBottom="16dp" />
+            <TextView android:id="@+id/scanStatusText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/presence_text_scanning_local_ap_networks" android:textColor="#CE2E3F" android:textSize="14sp" android:textStyle="bold" />
+            <Button android:id="@+id/triggerScanButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/presence_text_trigger_localization" android:backgroundTint="#936015" android:textColor="#181C23" android:layout_marginTop="16dp" android:textStyle="bold" android:textAllCaps="false" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/resultCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#1E1E38" android:padding="20dp" android:layout_marginBottom="24dp" android:visibility="gone">
+            <TextView android:id="@+id/resultTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/presence_text_location_verified" android:textColor="#10B981" android:textStyle="bold" android:textSize="12sp" android:layout_marginBottom="8dp" />
+            <TextView android:id="@+id/roomNameText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/presence_text_room_401_cs_lab_1" android:textColor="#181C23" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/floorText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/presence_text_floor_4_building_college_of_computer_studies" android:textColor="#68717E" android:textSize="13sp" android:layout_marginTop="4dp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/manualCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#FFFFFF" android:padding="20dp" android:layout_marginBottom="24dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/presence_text_triangulation_fallback_override" android:textColor="#68717E" android:textStyle="bold" android:textSize="12sp" android:textAllCaps="true" android:layout_marginBottom="8dp" />
+            <Spinner android:id="@+id/roomSpinner" android:layout_width="match_parent" android:layout_height="48dp" android:background="#F3F4F6" android:layout_marginBottom="16dp" />
+            <Button android:id="@+id/submitManualButton" android:layout_width="match_parent" android:layout_height="48dp" android:text="@string/presence_text_log_manual_origin" android:backgroundTint="#991B1B" android:textColor="#181C23" android:textAllCaps="false" />
+        </LinearLayout>
+        <Button android:id="@+id/backToDashboardButton" android:layout_width="match_parent" android:layout_height="50dp" android:text="@string/presence_text_back_to_dashboard" android:backgroundTint="#FFFFFF" android:textColor="#181C23" android:textAllCaps="false" />
+    </LinearLayout>
+</ScrollView>

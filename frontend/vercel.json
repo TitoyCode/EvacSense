@@ -1,0 +1,25 @@
+{
+  "framework": "create-react-app",
+  "buildCommand": "npm run build:hosted",
+  "functions": {
+    "api/dispatch.js": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/campus/:campus/api/:route*", "destination": "/api/dispatch?campus=:campus&route=:route*" },
+    { "source": "/api/:route*", "destination": "/api/dispatch?route=:route*" },
+    { "source": "/platform/campuses", "destination": "/api/dispatch?route=platform/campuses" },
+    { "source": "/setup", "destination": "/index.html" },
+    { "source": "/campus/:id", "destination": "/index.html" },
+    { "source": "/campus/:id/setup", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}
