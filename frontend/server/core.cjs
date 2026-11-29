@@ -40,7 +40,8 @@ function database() {
 async function campusRecord(sql, id) {
   if (!id) return null;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 40) reject(404, 'Campus workspace not found.');
-  const [record] = await sql`select id, name, domains from evac.campuses where id = ${id}`;
+  const [record] = await sql`select id, name, domains, (map_directory is not null) as "hasCampusOverview"
+    from evac.campuses where id = ${id}`;
   if (!record) reject(404, 'Campus workspace not found.');
   return record;
 }

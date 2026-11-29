@@ -307,6 +307,9 @@ public class AuthController {
             return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid submission.", 
                     "All registration fields (name, email, student ID, password) are required.");
         }
+        if (!studentId.matches("[0-9]{2}-[0-9]{4}-[0-9]{3}")) {
+            return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid student ID.", "Use the format ##-####-###.");
+        }
 
         if (!campus.accepts(email)) {
             return buildErrorResponse(HttpStatus.BAD_REQUEST, "Registration Filter Rejection.", 
@@ -354,6 +357,9 @@ public class AuthController {
         if (name == null || email == null || employeeId == null || password == null || role == null) {
             return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid submission.", 
                     "All registration fields (name, email, employee ID, password, role) are required.");
+        }
+        if (!employeeId.matches("[0-9]{2}-[0-9]{4}-[0-9]{3}")) {
+            return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid employee ID.", "Use the format ##-####-###.");
         }
 
         if (!campus.accepts(email)) {

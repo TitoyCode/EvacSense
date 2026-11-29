@@ -18,9 +18,11 @@
                 <Button style="@style/Evac.Secondary" android:id="@+id/btnRefreshLocation" android:text="@string/teacher_dashboard_text_scan_classroom_wi_fi" />
             </LinearLayout>
             <Button style="@style/Evac.Primary" android:id="@+id/teacherMapButton" android:text="@string/teacher_dashboard_text_open_building_map" />
+            <Button style="@style/Evac.Primary" android:id="@+id/teacherCheckpointButton" android:text="@string/checkpoint_title" />
             <TextView style="@style/Evac.Label" android:text="@string/teacher_dashboard_text_classroom_roster" />
             <LinearLayout android:id="@+id/llStudentList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             <Button style="@style/Evac.Secondary" android:id="@+id/teacherConnectionButton" android:text="@string/dashboard_text_connection_settings" />
+            <Button style="@style/Evac.Secondary" android:id="@id/changePasswordButton" android:text="@string/password_change" />
             <Button style="@style/Evac.Secondary" android:id="@+id/btnLogout" android:text="@string/dashboard_text_sign_out" />
         </LinearLayout>
     </LinearLayout>

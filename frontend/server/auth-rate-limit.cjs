@@ -17,11 +17,14 @@ async function takeAuthAttempt(sql, scope, identifier, maxAttempts, seconds,
   if (randomInt(64) === 0) await sql`delete from evac.auth_limits where expires_at < now() - interval '10 minutes'`;
 }
 
-function limitAuthSource({ request, sql, campus }) {
+function sourceAddress(request) {
   const forwarded = request.headers['x-vercel-forwarded-for'];
   const address = process.env.VERCEL === '1' ? forwarded : request.socket?.remoteAddress;
-  const ip = typeof address === 'string' && isIP(address) ? address.toLowerCase() : 'unknown';
-  return takeAuthAttempt(sql, `auth-source:${campus?.id || 'platform'}`, ip, campus ? 60 : 30, 60);
+  return typeof address === 'string' && isIP(address) ? address.toLowerCase() : 'unknown';
 }
 
-module.exports = { limitAuthSource, takeAuthAttempt };
+function limitAuthSource({ request, sql, campus }) {
+  return takeAuthAttempt(sql, `auth-source:${campus?.id || 'platform'}`, sourceAddress(request), campus ? 60 : 30, 60);
+}
+
+module.exports = { limitAuthSource, takeAuthAttempt, sourceAddress };

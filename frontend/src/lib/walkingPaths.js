@@ -227,6 +227,10 @@ export function buildGuidedRoute(route, network, position) {
     section.points.push(...points); section.points = simplifyWalkingPath(section.points);
     lastPoint = points[points.length - 1];
   };
+  if (!position && route.campusHandoff && route.path.length === 1) {
+    const exitApproach = network.nodeMap.get(route.path[0].id);
+    if (exitApproach?.valid) add(exitApproach.floor, [middle(exitApproach)]);
+  }
   for (let i = 0; i < route.path.length - 1; i++) {
     const a = network.nodeMap.get(route.path[i].id), b = network.nodeMap.get(route.path[i + 1].id);
     const link = network.links.find(e => (e.fromNodeId === a?.id && e.toNodeId === b?.id) || (e.toNodeId === a?.id && e.fromNodeId === b?.id));
@@ -258,7 +262,7 @@ export function buildGuidedRoute(route, network, position) {
       const approach = network.bridge(origin, point, first.points[0]);
       if (!approach) result.issues.push('The detected position cannot reach the mapped doorway. Review the floor plan.');
       else first.points = simplifyWalkingPath([...approach, ...first.points]);
-    } else if (origin.type === 'assembly') result.sections.push({ floor: origin.floor, points: [point] });
+    } else if (origin.type === 'assembly' || route.campusHandoff) add(origin.floor, [point]);
   }
   return result;
 }

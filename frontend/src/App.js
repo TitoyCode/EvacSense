@@ -100,7 +100,7 @@ export default function App() {
 
   if (session) {
     const Workspace = setupRoute ? SetupWorkspace : Dashboard;
-    return <Workspace {...session} campus={campus} onLogout={handleLogout} />;
+    return <Workspace {...session} campus={campus} onLogout={handleLogout} onSessionChange={handleLoginSuccess} />;
   }
   if (view === 'recovery') return <AccountRecoveryPage navigate={setView} />;
   return <WebLoginPage campus={campus} onLoginSuccess={handleLoginSuccess} navigate={setView} />;

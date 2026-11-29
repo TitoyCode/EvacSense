@@ -12,12 +12,19 @@
             <TextView style="@style/Evac.Label" android:text="@string/connection_text_server_connection" />
             <TextView style="@style/Evac.Title" android:text="@string/connection_text_connect_your_campus" />
             <TextView style="@style/Evac.Body" android:text="@string/connection_text_use_the_same_backend_as_the_web_application_your_saved" />
+            <LinearLayout style="@style/Evac.Card">
+                <TextView style="@style/Evac.Label" android:text="@string/connection_floor_wifi" />
+                <TextView style="@style/Evac.Body" android:id="@+id/routerStatus" android:text="@string/connection_router_help" android:accessibilityLiveRegion="polite" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/readRouterButton" android:text="@string/connection_read_router" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/copyRouterButton" android:text="@string/connection_copy_router" android:visibility="gone" />
+            </LinearLayout>
             <TextView style="@style/Evac.Label" android:text="@string/connection_text_server_address" />
             <EditText style="@style/Evac.Input" android:id="@+id/serverUrlInput" android:hint="@string/connection_text_server_address" android:inputType="textUri" android:importantForAutofill="no" />
             <Button style="@style/Evac.Secondary" android:id="@+id/emulatorAddressButton" android:text="@string/connection_text_use_emulator_address" />
             <Button style="@style/Evac.Secondary" android:id="@+id/testConnectionButton" android:text="@string/connection_text_test_connection" />
             <TextView style="@style/Evac.Body" android:id="@+id/connectionStatus" android:text="@string/connection_text_connection_has_not_been_tested" />
             <Button style="@style/Evac.Primary" android:id="@+id/saveConnectionButton" android:text="@string/connection_text_save_connection" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/automaticCampusButton" android:text="@string/connection_use_automatic" android:visibility="gone" />
             <TextView style="@style/Evac.Body" android:text="@string/connection_text_changing_servers_signs_you_out_so_your_session_stays_w" />
             <Button style="@style/Evac.Secondary" android:id="@+id/settingsBackButton" android:text="@string/connection_text_back" />
         </LinearLayout>

@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
-    <!-- Camera permissions for facial verification -->
+    <!-- Camera permissions for enrollment and check-in selfies -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
@@ -34,6 +34,8 @@
         </provider>
         
         <activity android:name=".ConnectionActivity" android:exported="false" />
+        <activity android:name=".TeacherCheckpointActivity" android:exported="false" />
+        <activity android:name=".PeerReportActivity" android:exported="false" />
         <!-- Login Entry Activity -->
         <activity
             android:name=".LoginActivity"

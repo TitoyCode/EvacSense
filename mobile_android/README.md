@@ -4,9 +4,11 @@ The Android shell handles sign-in, presence, photos, check-in, and alerts. Its b
 
 ## Connect to a backend
 
+The [signed Android release](https://evacsense.com/downloads/evacsense-android.apk) uses your campus-issued email and password to find your enrolled university. The app keeps maps and check-ins on the campus you signed in to. If an administrator gives you a specific HTTPS campus address, enter it in **Connection settings**. Use **Use automatic campus selection** to restore email-based sign-in.
+
 Open **Connection settings** from sign-in or the dashboard. Enter the backend root address, use **Test connection**, then save. Changing servers clears the previous account session; signing out preserves the server address. Discovery never silently replaces the selected server.
 
-The packaged `EvacSense-Mobile.apk` test build starts with the [CIT University campus URL](https://evacsense-web.vercel.app/campus/cit-university/). Choose another campus in **Connection settings**.
+The packaged `EvacSense-Mobile.apk` test build starts with the [CIT University campus URL](https://evacsense.com/campus/cit-university/). Change the campus URL in **Connection settings**.
 
 - Android emulator on this PC: `http://10.0.2.2:5000/` (default).
 - Physical Android phone: use the backend computer's LAN address, for example `http://192.168.1.20:5000/`, on the same Wi-Fi. The backend must listen on its LAN interface and the firewall must permit that port.
@@ -18,7 +20,7 @@ Override the build default with the `EVACSENSE_API_URL` environment variable or 
 .\gradlew.bat assembleDebug -PEVACSENSE_API_URL=https://your-campus.example/
 ```
 
-Saved connection settings take precedence over the build default. Debug builds accept HTTP for the local demo. Release builds require the campus HTTPS API address at build time and use HTTPS in Connection settings. See [deployment and signing](../DEPLOYMENT.md#3-build-android).
+Saved connection settings take precedence over the build default. Debug builds accept HTTP for the local demo. Release builds require the campus HTTPS API address at build time and use HTTPS in Connection settings. See [deployment and signing](../DEPLOYMENT.md#android-release).
 
 ## Build and test
 
@@ -36,13 +38,13 @@ This debug build installs as **EvacSense Campus** (`com.evacsense.auth.campus`) 
 
 Rooms, floors, buildings, exits, links, blockages, and doorways are loaded from the selected backend. Students do not choose a starting room or advance directions manually. With precise location permission, Wi-Fi, and location services enabled, the foreground app observes fresh Wi-Fi scans. The backend estimates the student's plan position from registered radios and automatically routes from the detected room, hallway, or stairs. A blue position marker and green walking route follow that estimate; directions and floor selection update when a new fix arrives. An active drill opens guidance automatically.
 
-Assembly arrival uses a recent Wi-Fi estimate in a mapped assembly area. If the campus enables optional photo verification, students may enroll or remove a photo from their Android dashboard. An assembly photo match is visible to the marshal, who confirms arrival from the web dashboard. The app displays an assistance request as delivered once the server acknowledges it.
+Assembly arrival uses a recent Wi-Fi estimate in a mapped assembly area. Campuses with CompreFace enabled prompt students to enroll a face photo when they first sign in. **Self check-in** opens the camera at the checkpoint and marks the student safe after a match. **Peer check-in** uses a classmate’s ID and photo to send a pending report for a marshal to verify. Students can still check in with a marshal in person when they need help. During a drill, **Request assistance** sends the coordinator the estimated room and floor or checkpoint, using a fresh scan when possible.
 
 Fresh scans are requested every 35 seconds, and scans completed by Android are also observed. Observations older than 45 seconds and duplicate cached scans are discarded. Campus coordinate positioning requires at least three noncollinear anchors and a clear floor/building match. The optional [two-router room demo](../DEPLOYMENT.md#demonstrate-room-tracking-with-two-routers) uses two room assignments and compares their live signal strengths. Signal or network loss pauses guidance.
 
 ## Configure real indoor positioning
 
-In the web dashboard, open **Edit map → Wi-Fi positioning**. Register each installed radio's BSSID, building, floor, and coordinates in the same coordinate system as the floor plan. At least three visible radios in different, noncollinear positions are needed on the detected floor. Test the RSSI estimates in the actual building; weighted signal strength is an approximation and cannot guarantee doorway or room accuracy. Seed access-point IDs are examples, not a surveyed installation.
+In the campus web dashboard, open **Floor Wi-Fi** as Campus Admin or System Admin. Select the building and floor and enter the BSSID from Android’s **Connection settings → Read connected router**. Pick a room or click the router’s location on the plan, then save. The mobile map uses the connected campus router to estimate the floor and nearest room. Nearby registered scans still provide an estimate when the connected network lacks an assignment.
 
 Administrators can also use authenticated `GET /api/nav/access-points` and `PUT /api/nav/access-points/{id}`. Students and teachers use `POST /api/nav/locate` with actual Wi-Fi observations; the server returns the detected position and route together, without a student-supplied origin. During a drill, successful detection updates the occupancy record.
 

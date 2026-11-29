@@ -1,9 +1,10 @@
 const { createHash, randomBytes } = require('node:crypto');
-const { campusRoles, requestRoles, reject, ok, requiredString, validId, emailDomain, displayUser } = require('./core.cjs');
-const { issuePassword, authenticateCampusPassword } = require('./campus-passwords.cjs');
-const { limitAuthSource } = require('./auth-rate-limit.cjs');
+const { campusRoles, requestRoles, participantRoles, reject, ok, requiredString, validId, emailDomain, displayUser } = require('./core.cjs');
+const { issuePassword, hashCampusPassword, authenticateCampusPassword, campusForLogin } = require('./campus-passwords.cjs');
+const { limitAuthSource, sourceAddress, takeAuthAttempt } = require('./auth-rate-limit.cjs');
 const { requireMfaKey, startPlatformFactor, verifyPlatformFactor } = require('./platform-authenticator.cjs');
-const { faceEnabled } = require('./face-verification.cjs');
+const { faceEnabled, faceRequired } = require('./face-verification.cjs');
+const { registerCampus, authorizeId, changeAccess } = require('./campus-registration.cjs');
 
 const platform = 'System Admin';
 const issuer = 'evacsense';
@@ -25,12 +26,13 @@ function sessionKey() {
   return key;
 }
 
-async function issue(user, scope, { subject, recoveryCodes } = {}) {
+async function issue(user, scope, { subject, recoveryCodes, campusId } = {}) {
   const { SignJWT } = await loadJose();
   const token = await new SignJWT({ scope, role: user.role, email: user.email, name: user.name, version: user.session_version, authSubject: subject })
     .setProtectedHeader({ alg: 'HS256' }).setSubject(user.id).setIssuer(issuer).setAudience(audience)
     .setIssuedAt().setExpirationTime('1h').sign(sessionKey());
-  return ok({ user: displayUser(user), session: { token, isValid: true, expiresIn: '1 hour' }, ...(recoveryCodes && { recoveryCodes }) });
+  return ok({ user: displayUser(user), session: { token, isValid: true, expiresIn: '1 hour' },
+    ...(recoveryCodes && { recoveryCodes }), ...(campusId && { campusId }) });
 }
 
 async function requireUser(context, roles) {
@@ -97,7 +99,9 @@ async function accounts(context) {
     name: campus?.name || 'EvacSense',
     domains: campus?.domains || [], managed: Boolean(campus), citDirectory: false,
     google: !campus && Boolean(clientId()), manualAccounts: Boolean(campus), registration: false,
-    demoAuth: false, faceVerification: faceEnabled(campus), liveEvents: false,
+    demoAuth: false, faceVerification: faceEnabled(campus), faceVerificationRequired: Boolean(campus?.hasCampusOverview && faceRequired(campus)), liveEvents: false,
+    staffCheckpointCheckIn: campus?.hasCampusOverview === true,
+    campusRegistration: Boolean(campus),
   });
   if (route === 'auth/google-challenge' && method === 'GET') {
     if (campus) reject(403, 'Use the campus account issued by your administrator.');
@@ -131,7 +135,35 @@ async function accounts(context) {
     await limitAuthSource(context);
     return issue(await authenticateCampusPassword(context), campus.id);
   }
+  if (route === 'auth/mobile-login' && method === 'POST' && !campus) {
+    await takeAuthAttempt(sql, 'mobile-login-source', sourceAddress(context.request), 60, 60);
+    const selectedCampus = await campusForLogin(context);
+    const scoped = { ...context, campus: selectedCampus };
+    await limitAuthSource(scoped);
+    const user = await authenticateCampusPassword(scoped);
+    if (!participantRoles.includes(user.role)) reject(403, 'Sign in to your university’s web portal with this account.');
+    return issue(user, selectedCampus.id, { campusId: selectedCampus.id });
+  }
+  if (route === 'auth/register-campus' && method === 'POST') return registerCampus(context, setupEmails());
   if (route === 'auth/validate-token' && method === 'GET') return ok({ user: displayUser(await requireUser(context, campusRoles)) });
+  if (route === 'auth/password' && method === 'PUT' && campus) {
+    const user = await requireUser(context, campusRoles);
+    const { currentPassword, newPassword } = body;
+    if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 256) reject(400, 'Enter your current campus password.');
+    if (typeof newPassword !== 'string' || newPassword.trim().length < 12 || newPassword.length > 128 || newPassword === currentPassword) {
+      reject(400, 'Choose a different password with 12 to 128 characters.');
+    }
+    await limitAuthSource(context);
+    const authenticated = await authenticateCampusPassword({ ...context, body: { email: user.email, password: currentPassword } });
+    if (authenticated.session_version !== user.session_version) reject(409, 'Your account changed. Sign in again.');
+    const hash = await hashCampusPassword(newPassword);
+    const [changed] = await sql`update evac.people set password_hash = ${hash}, session_version = session_version + 1,
+      login_attempts = 0, login_window_ends = null where campus_id = ${campus.id} and id = ${user.id}
+      and status = 'active' and session_version = ${user.session_version}
+      returning id,email,name,role,status,session_version`;
+    if (!changed) reject(409, 'Your account changed. Sign in again.');
+    return issue(changed, campus.id);
+  }
   if (route === 'setup/session' && method === 'GET') return ok({ user: displayUser(await requireUser(context, [platform])) });
   if (route === 'auth/logout' && method === 'POST') {
     await requireUser(context, campusRoles);
@@ -171,6 +203,10 @@ async function accounts(context) {
   }
 
   if (!campus) return null;
+  if (route === 'users/authorize-id' && method === 'POST') {
+    await requireUser(context, [platform, 'Admin']);
+    return authorizeId(context, setupEmails());
+  }
   if ((route === 'users' || route === 'setup/enrollments') && method === 'POST') {
     const actor = await requireUser(context, route === 'setup/enrollments' ? [platform] : [platform, 'Admin']);
     const assignableRoles = actor.role === platform ? campusRoles : requestRoles;
@@ -193,22 +229,23 @@ async function accounts(context) {
   if (route === 'users' && method === 'GET') {
     await requireUser(context, [platform, 'Admin']);
     const users = await sql`select id,email,name,role,status,created_at as "createdAt",
-        (password_hash is not null) as "passwordReady" from evac.people
-      where campus_id = ${campus.id} and status <> 'locked' order by name, id`;
+        (password_hash is not null) as "passwordReady", registration_verified as "registrationVerified" from evac.people
+      where campus_id = ${campus.id} and (status <> 'locked' or password_hash is not null) order by name, id`;
     return ok({ users });
   }
 
-  const personRoute = /^users\/([a-zA-Z0-9_-]{1,64})(?:\/(role|password))?$/.exec(route);
+  const personRoute = /^users\/([a-zA-Z0-9_-]{1,64})(?:\/(role|password|access))?$/.exec(route);
   if (!personRoute) return null;
   const [, id, field] = personRoute;
   const actor = await requireUser(context, [platform, 'Admin']);
+  if (method === 'PUT' && field === 'access') return changeAccess(context, actor, id);
   const scope = sql`campus_id = ${campus.id} and id = ${id} and (${actor.role === platform} or role <> 'Admin')`;
   if (method === 'PUT' && field === 'role') {
     if (!(actor.role === platform ? campusRoles : requestRoles).includes(body.role)) reject(400, 'Choose an assignable campus role.');
     const [person] = await sql`update evac.people set role = ${body.role},
         face_photo = case when ${body.role} = 'Student' then face_photo else null end,
         session_version = session_version + (role <> ${body.role})::int
-      where ${scope} and status <> 'locked'
+      where ${scope} and status = 'active'
       returning id,email,name,role,status,(password_hash is not null) as "passwordReady"`;
     if (!person) reject(404, 'This campus account cannot be changed.');
     return ok({ user: rosterUser(person), message: 'Campus role updated.' });
@@ -217,14 +254,14 @@ async function accounts(context) {
     const { password, hash } = await issuePassword();
     const [person] = await sql`update evac.people set password_hash = ${hash}, status = 'active', rejection_reason = null,
         session_version = session_version + 1, login_attempts = 0, login_window_ends = null
-      where ${scope} and status <> 'locked' returning id,email,name,role,status,true as "passwordReady"`;
+      where ${scope} and status = 'active' returning id,email,name,role,status,true as "passwordReady"`;
     if (!person) reject(404, 'This campus account cannot be changed.');
     return ok({ user: rosterUser(person), password });
   }
   if (method === 'DELETE' && !field) {
     const [person] = await sql`update evac.people set password_hash = null, face_photo = null,
-        status = 'locked', session_version = session_version + 1
-      where ${scope} and status <> 'locked' returning id`;
+        status = 'locked', registration_verified = false, session_version = session_version + 1
+      where ${scope} and (status <> 'locked' or password_hash is not null) returning id`;
     if (!person) reject(404, 'This campus account cannot be removed.');
     return ok({ removedId: person.id, message: 'Person removed from the campus roster.' });
   }

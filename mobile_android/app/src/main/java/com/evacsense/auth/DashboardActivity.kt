@@ -12,6 +12,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.Lifecycle
 import com.google.gson.JsonParser
 import retrofit2.Call
 import retrofit2.Callback
@@ -26,6 +27,10 @@ class DashboardActivity : CampusSessionActivity() {
     private var student = false
     private var hostedPhotos = false
     private var hasPhoto = false
+    private var enrollmentPromptShown = false
+    private var enrollmentOfferPending = false
+    private var enrollmentDialog: AlertDialog? = null
+    private var takingOrSavingPhoto = false
 
     private val token get() = getSharedPreferences("evacsense_prefs", MODE_PRIVATE).getString("auth_token", null)
     private val photoStatus get() = findViewById<TextView>(R.id.photoStatusText)
@@ -44,17 +49,21 @@ class DashboardActivity : CampusSessionActivity() {
         val role = intent.getStringExtra("USER_ROLE") ?: "Student"
         val email = intent.getStringExtra("USER_EMAIL") ?: ""
         student = role == "Student"
+        enrollmentPromptShown = savedInstanceState?.getBoolean("enrollmentPromptShown") ?: false
         findViewById<TextView>(R.id.detailsText).text = "$name · $role\n$email"
         val photoContainer = findViewById<View>(R.id.photoContainer)
         photoContainer.visibility = View.GONE
         authService = ApiClient.getService(this)
 
         if (student) {
+            val peersButton = findViewById<Button>(R.id.peersButton)
+            peersButton.setOnClickListener { startActivity(Intent(this, PeerReportActivity::class.java)) }
             photoRequest(authService.getCampusAuth(), {}) { campus ->
+                peersButton.visibility = if (campus.campusRegistration) View.VISIBLE else View.GONE
                 if (campus.faceVerification) {
                     hostedPhotos = campus.manualAccounts
                     photoContainer.visibility = View.VISIBLE
-                    refreshPhotoStatus()
+                    refreshPhotoStatus(offerEnrollment = campus.manualAccounts)
                 }
             }
         }
@@ -68,18 +77,14 @@ class DashboardActivity : CampusSessionActivity() {
         findViewById<Button>(R.id.navigationButton).setOnClickListener {
             startActivity(Intent(this, NavigationActivity::class.java))
         }
+        findViewById<Button>(R.id.changePasswordButton).setOnClickListener { showChangePassword() }
         findViewById<Button>(R.id.logoutButton).setOnClickListener {
             ApiClient.clearSession(this)
             returnToLogin()
         }
 
         photoButton.setOnClickListener {
-            if (hostedPhotos) {
-                AlertDialog.Builder(this).setTitle("Use an optional check-in photo?")
-                    .setMessage("EvacSense saves your enrollment photo and sends check-in photos to MxFace for comparison. You can remove your enrollment photo here or check in with a marshal.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Agree and open camera") { _, _ -> openCamera() }.show()
-            } else openCamera()
+            if (hostedPhotos) offerEnrollment() else openCamera()
         }
         removePhotoButton.setOnClickListener {
             AlertDialog.Builder(this).setTitle("Remove check-in photo?")
@@ -89,21 +94,43 @@ class DashboardActivity : CampusSessionActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("enrollmentPromptShown", enrollmentPromptShown)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun offerEnrollment() {
+        if (enrollmentDialog?.isShowing == true) return
+        enrollmentOfferPending = false
+        enrollmentPromptShown = true
+        enrollmentDialog = AlertDialog.Builder(this).setTitle("Enroll your face for check-in")
+            .setMessage("Take a selfie to set up self check-in. EvacSense encrypts your enrollment photo and compares it with check-in photos. You can remove it from this dashboard.")
+            .setNegativeButton("Later", null)
+            .setPositiveButton("Agree and open camera") { _, _ -> openCamera() }.show()
+    }
+
+    private fun offerEnrollmentWhenVisible() {
+        if (enrollmentOfferPending && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) offerEnrollment()
+    }
+
     private fun openCamera() {
         setPhotoBusy(true)
         camera.launch()
     }
 
     private fun setPhotoBusy(busy: Boolean) {
+        takingOrSavingPhoto = busy
         photoButton.isEnabled = !busy
         removePhotoButton.isEnabled = !busy
     }
 
-    private fun refreshPhotoStatus() {
+    private fun refreshPhotoStatus(offerEnrollment: Boolean = false) {
         val bearer = token ?: return
         setPhotoBusy(true)
         photoRequest(authService.getPhotoStatus("Bearer $bearer"), ::showPhotoError) { body ->
             showPhotoStatus(body.hasPhoto)
+            enrollmentOfferPending = offerEnrollment && !hasPhoto && !enrollmentPromptShown
+            offerEnrollmentWhenVisible()
             if (!hostedPhotos && body.photoBase64 != null) {
                 runCatching {
                     val bytes = Base64.decode(body.photoBase64.substringAfter(','), Base64.DEFAULT)
@@ -116,7 +143,7 @@ class DashboardActivity : CampusSessionActivity() {
 
     private fun showPhotoStatus(registered: Boolean) {
         hasPhoto = registered
-        photoStatus.text = if (hasPhoto) "Check-in photo registered." else "Register a photo or check in with a marshal."
+        photoStatus.text = if (hasPhoto) "Face enrolled for check-in." else "Register your face here before requesting a check-in."
         photoButton.text = if (hasPhoto) "Change photo" else "Register photo"
         removePhotoButton.visibility = if (hostedPhotos && hasPhoto) View.VISIBLE else View.GONE
         if (!hasPhoto) {
@@ -167,6 +194,7 @@ class DashboardActivity : CampusSessionActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (enrollmentOfferPending) handler.post { offerEnrollmentWhenVisible() }
         if (student && !isFinishing) handler.post(drillPoll)
     }
 
@@ -186,8 +214,9 @@ class DashboardActivity : CampusSessionActivity() {
                 if (drillCall !== call) return
                 val drill = response.body()?.activeDrill
                 if (response.isSuccessful && currentDrillId != drill?.id) {
-                    currentDrillId = drill?.id
-                    if (drill != null) {
+                    if (drill == null) currentDrillId = null
+                    else if (!takingOrSavingPhoto && enrollmentDialog?.isShowing != true) {
+                        currentDrillId = drill.id
                         Toast.makeText(this@DashboardActivity, "Active drill: ${drill.name}", Toast.LENGTH_LONG).show()
                         startActivity(Intent(this@DashboardActivity, NavigationActivity::class.java))
                     }

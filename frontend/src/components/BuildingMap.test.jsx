@@ -2,7 +2,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import BuildingMap from './BuildingMap';
 import { apiRequest } from '../lib/api';
-import { B1_NAME } from '../lib/citCampus';
+import { B1_NAME, citReferenceDirectory } from '../lib/citCampus';
+import { addCitGymReference } from '../../server/cit-gym-reference.cjs';
 
 jest.mock('../lib/api');
 const nodes = [
@@ -61,11 +62,97 @@ test('a saved campus directory and its posted image are shown through the map', 
   expect(host.querySelector('.reference-plan').getAttribute('src')).toBe('data:image/png;base64,plan');
 });
 
+test('CIT B11 opens its posted gym level as a selectable 3D reference', async () => {
+  const directory = addCitGymReference('cit-university', citReferenceDirectory, []);
+  expect(addCitGymReference('another-campus', citReferenceDirectory, [])).toBe(citReferenceDirectory);
+  expect(directory.references.B1).toBe(citReferenceDirectory.references.B1);
+  await render({ rawNodes: [], edges: [], campusDirectory: directory });
+  await click(host.querySelector('[aria-label="B11 · School Gymnasium"]'));
+  expect(host.querySelector('.campus-viewer-header h2').textContent).toBe('School Gymnasium');
+  expect(host.querySelectorAll('.map-room')).toHaveLength(12);
+  expect(button('3D view').getAttribute('aria-pressed')).toBe('true');
+  await click(host.querySelector('[aria-label="Stage, floor 1"]'));
+  expect(host.querySelector('.campus-selected-space').textContent).toContain('Stage');
+  expect(button('Open routing model')).toBeUndefined();
+});
+
+test('an authorized user moves a checkpoint directly on the campus overview', async () => {
+  const point = { id: 'EXIT-CAMPUS', name: 'Front gate checkpoint', checkpointOnly: true,
+    campusPosition: { x: 44, y: 59 }, campusBuildings: [B1_NAME] };
+  apiRequest.mockResolvedValue({ node: point });
+  await render({ rawNodes: [...nodes, point], campusDirectory: true, canEditCheckpoints: true });
+  expect(host.querySelector('.campus-road title').textContent).toBe('N. Bacalso Avenue');
+  expect(host.querySelectorAll('.campus-path').length).toBeGreaterThan(1);
+  const svg = host.querySelector('.scene-svg');
+  await click(host.querySelector('[aria-label="Checkpoint: Front gate checkpoint"]'));
+  expect(host.querySelector('.campus-selected-space').textContent).toContain(B1_NAME);
+  await click(button('Edit checkpoints'));
+  expect(host.querySelector('[aria-label="Campus checkpoint placement map"]')).toBe(svg);
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+  await click(button('2D plan'));
+  const marker = host.querySelector('.campus-checkpoint-marker');
+  const transform = marker.getAttribute('transform');
+  const [x, y] = transform.slice(10, -1).split(' ').map(Number);
+  Object.assign(svg, {
+    getScreenCTM: () => ({ inverse: () => ({}) }),
+    createSVGPoint: () => ({ matrixTransform() { return { x: this.x, y: this.y }; } }),
+  });
+  await act(async () => svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x + 20, clientY: y - 10 })));
+  expect(marker.getAttribute('transform')).not.toBe(transform);
+  await click(button('Save checkpoint'));
+  const [route, token, options] = apiRequest.mock.calls[0];
+  expect([route, token, options.method]).toEqual(['/nav/assembly/EXIT-CAMPUS', 'test', 'PUT']);
+  const body = JSON.parse(options.body);
+  expect(body.campusPosition.x).toBeGreaterThan(44);
+  expect(body.campusPosition.y).toBeLessThan(59);
+  expect(body.campusBuildings).toEqual([B1_NAME]);
+  expect(host.querySelector('.campus-checkpoint-form')).toBeNull();
+  await click(host.querySelector('[aria-label^="B1 ·"]'));
+  expect(button('Edit checkpoints')).toBeUndefined();
+  expect(host.querySelector('.campus-checkpoint-marker')).toBeNull();
+  expect(host.querySelector('.campus-road')).toBeNull();
+});
+
+test('checkpoint deletion asks for confirmation and clears the pin after refreshing the map', async () => {
+  const point = { id: 'EXIT-TEST', name: 'Test checkpoint', checkpointOnly: true, campusPosition: { x: 44, y: 59 } };
+  const onRefresh = jest.fn(async () => root.render(<BuildingMap {...props} rawNodes={nodes} campusDirectory canEditCheckpoints onRefresh={onRefresh} />));
+  apiRequest.mockResolvedValue({ removedId: point.id });
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try {
+    await render({ rawNodes: [...nodes, point], campusDirectory: true, canEditCheckpoints: true, onRefresh });
+    await click(host.querySelector('[aria-label="Checkpoint: Test checkpoint"]'));
+    await click(button('Edit checkpoints'));
+    await click(button('Delete checkpoint'));
+    expect(apiRequest).not.toHaveBeenCalled();
+    await click(button('Delete checkpoint'));
+    expect(apiRequest).toHaveBeenCalledWith('/nav/assembly/EXIT-TEST', 'test', { method: 'DELETE' });
+    expect(host.querySelector('[aria-label="Checkpoint: Test checkpoint"]')).toBeNull();
+    expect(host.textContent).toContain('Test checkpoint was deleted from the campus map.');
+  } finally { confirm.mockRestore(); }
+});
+
 test('an added eighth-floor room is selectable directly on the 3D map and exposes saved connections', async () => {
   await render(); expect(button('Floor 8')).toBeDefined();
   await click(host.querySelector('[aria-label="New laboratory, floor 8"]'));
   expect(host.querySelector('.selected-space').textContent).toContain('New laboratory');
   expect(host.querySelector('.pathway-list').textContent).toContain('Upper stairs');
+});
+
+test('a campus route shows the saved checkpoint on the campus overview', async () => {
+  const point = { id: 'EXIT-CAMPUS', name: 'Mapped campus checkpoint', checkpointOnly: true, campusPosition: { x: 44, y: 59 } };
+  apiRequest.mockResolvedValue({ route: { path: nodes.slice(0, -1), destination: point.id, totalDistance: 10,
+    campusHandoff: { exitConnection: 'EXIT-FIELD', checkpointId: point.id } } });
+  await render({ rawNodes: [...nodes, point], campusDirectory: true });
+  await click(button('Open saved routing model'));
+  await click(host.querySelector('[aria-label="New laboratory, floor 8"]'));
+  await click(button('Find evacuation route'));
+  expect(host.querySelector('.route-result').textContent).toContain(point.name);
+  expect(host.querySelector('.route-destination').textContent).toBe('EXIT APPROACH');
+  expect(host.querySelector('[aria-label="Assembly field, floor 1"]')).toBeNull();
+  await click(button('Show checkpoint on campus map'));
+  expect(host.querySelector('[aria-label="Checkpoint: Mapped campus checkpoint"]').getAttribute('aria-pressed')).toBe('true');
+  await click(button('Back to indoor route'));
+  expect(host.querySelector('.route-result').textContent).toContain(point.name);
 });
 
 test('a route is shown from the API then immediately removed after a blocked connection update', async () => {
@@ -78,6 +165,18 @@ test('a route is shown from the API then immediately removed after a blocked con
   await render({ edges: [{ ...edges[0], isBlocked: true }, ...edges.slice(1)] });
   expect(host.querySelector('.route-result')).toBeNull(); expect(host.querySelectorAll('.route-line')).toHaveLength(0);
   expect(host.textContent).toContain('No unblocked route available.');
+});
+
+test('refreshing identical map data keeps the current route and avoids another request', async () => {
+  apiRequest.mockResolvedValue({ route: { path: nodes, totalDistance: 15 } });
+  await render();
+  await click(host.querySelector('[aria-label="New laboratory, floor 8"]'));
+  await click(button('Find evacuation route'));
+  await render({ loading: true, rawNodes: nodes.map(node => ({ ...node })), edges: edges.map(edge => ({ ...edge })) });
+  expect(host.querySelector('.route-result')).not.toBeNull();
+  expect(button('Finding route')).toBeUndefined();
+  await render({ loading: false, rawNodes: nodes.map(node => ({ ...node })), edges: edges.map(edge => ({ ...edge })) });
+  expect(apiRequest).toHaveBeenCalledTimes(1);
 });
 
 test('map editing is hidden from read-only users and a server error disables route guidance', async () => {

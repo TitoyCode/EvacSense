@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="22dp">
+        <TextView style="@style/Evac.Title" android:text="@string/peers_title" />
+        <TextView style="@style/Evac.Body" android:text="@string/peers_help" />
+        <Button style="@style/Evac.Secondary" android:id="@+id/peersSelfCheckin" android:text="@string/dashboard_text_assembly_check_in" />
+        <TextView style="@style/Evac.Label" android:id="@+id/peersDrill" />
+        <TextView style="@style/Evac.Label" android:text="@string/peers_point" android:labelFor="@id/peersPicker" />
+        <Spinner android:id="@+id/peersPicker" android:layout_width="match_parent" android:layout_height="48dp" />
+        <EditText style="@style/Evac.Input" android:id="@+id/peersCampusId" android:hint="@string/peers_id"
+            android:inputType="textNoSuggestions" android:maxLength="64" android:singleLine="true" />
+        <TextView style="@style/Evac.Body" android:id="@+id/peersStatus" android:accessibilityLiveRegion="polite" />
+        <LinearLayout style="@style/Evac.Card" android:id="@+id/peersRows" />
+        <Button style="@style/Evac.Secondary" android:id="@+id/peersBack" android:text="@string/connection_text_back" />
+    </LinearLayout>
+</ScrollView>

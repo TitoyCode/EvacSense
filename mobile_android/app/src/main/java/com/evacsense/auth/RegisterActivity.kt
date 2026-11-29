@@ -1,6 +1,5 @@
 package com.evacsense.auth
 
-import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
@@ -15,8 +14,6 @@ import androidx.appcompat.app.AppCompatActivity
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 
 class RegisterActivity : AppCompatActivity() {
 
@@ -32,7 +29,7 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var regProgress: ProgressBar
 
     private lateinit var authService: AuthService
-    private val roles = arrayOf("Student", "Teacher", "Drill Coordinator")
+    private val campusRegistration by lazy { intent.getBooleanExtra(CAMPUS_REGISTRATION, false) }
     private var isPasswordVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,6 +61,7 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         // Set up Spinner
+        val roles = if (campusRegistration) listOf("Student", "Teacher") else listOf("Student", "Teacher", "Drill Coordinator")
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, roles)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         roleSpinner.adapter = adapter
@@ -74,11 +72,11 @@ class RegisterActivity : AppCompatActivity() {
                 val selectedRole = roles[position]
                 if (selectedRole == "Student") {
                     idLabel.text = "Student ID Number"
-                    idInput.hint = "e.g. USR-001"
+                    idInput.setHint(R.string.register_campus_id)
                     emailInput.hint = "Student institutional email"
                 } else {
                     idLabel.text = "Employee ID Number"
-                    idInput.hint = "e.g. USR-002"
+                    idInput.setHint(R.string.register_campus_id)
                     emailInput.hint = "Staff institutional email"
                 }
             }
@@ -87,7 +85,12 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         // Initialize dynamic API Service
-        authService = ApiClient.getService(this)
+        val directory = if (campusRegistration) ApiClient.campusDirectory(this) else null
+        authService = directory?.let { ApiClient.create(it, followRedirects = false) } ?: ApiClient.getService(this)
+        if (campusRegistration) {
+            findViewById<TextView>(R.id.registrationHelp).visibility = View.VISIBLE
+            passwordInput.setHint(R.string.password_length)
+        }
 
         registerButton.setOnClickListener { handleRegisterSubmit() }
         backToLoginButton.setOnClickListener { finish() } // Returns to Login screen
@@ -97,7 +100,7 @@ class RegisterActivity : AppCompatActivity() {
         val selectedRole = roleSpinner.selectedItem.toString()
         val name = nameInput.text.toString().trim()
         val email = emailInput.text.toString().trim()
-        val uniqueId = idInput.text.toString().trim()
+        val uniqueId = idInput.text.toString()
         val password = passwordInput.text.toString()
 
         if (name.isEmpty() || email.isEmpty() || uniqueId.isEmpty() || password.isEmpty()) {
@@ -105,8 +108,23 @@ class RegisterActivity : AppCompatActivity() {
             return
         }
 
+        if (!CAMPUS_ID_PATTERN.matches(uniqueId)) {
+            idInput.error = getString(R.string.registration_id_format)
+            return
+        }
+
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             Toast.makeText(this, "Enter your institutional email address.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        if (campusRegistration) {
+            if (password.trim().length < 12 || password.length > 128) {
+                passwordInput.error = getString(R.string.password_length)
+                return
+            }
+            showLoading(true)
+            submitCampus(CampusRegistration(uniqueId, name, email, selectedRole, password))
             return
         }
 
@@ -157,10 +175,38 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
+    private fun submitCampus(registration: CampusRegistration) {
+        authService.registerCampus(registration).enqueue(object : Callback<AuthResponse> {
+            override fun onResponse(call: Call<AuthResponse>, response: Response<AuthResponse>) {
+                if (isFinishing || isDestroyed) return
+                showLoading(false)
+                if (response.isSuccessful) {
+                    androidx.appcompat.app.AlertDialog.Builder(this@RegisterActivity)
+                        .setMessage(response.body()?.message ?: getString(R.string.registration_submitted))
+                        .setPositiveButton(android.R.string.ok) { _, _ -> finish() }
+                        .setOnCancelListener { finish() }.show()
+                } else {
+                    idInput.error = response.campusError(getString(R.string.registration_failed))
+                }
+            }
+
+            override fun onFailure(call: Call<AuthResponse>, error: Throwable) {
+                if (isFinishing || isDestroyed) return
+                showLoading(false)
+                Toast.makeText(this@RegisterActivity, R.string.registration_failed, Toast.LENGTH_LONG).show()
+            }
+        })
+    }
+
     private fun showLoading(isLoading: Boolean) {
         regProgress.visibility = if (isLoading) View.VISIBLE else View.GONE
         registerButton.isEnabled = !isLoading
         backToLoginButton.isEnabled = !isLoading
+    }
+
+    companion object {
+        const val CAMPUS_REGISTRATION = "CAMPUS_REGISTRATION"
+        private val CAMPUS_ID_PATTERN = Regex("[0-9]{2}-[0-9]{4}-[0-9]{3}")
     }
 }
 

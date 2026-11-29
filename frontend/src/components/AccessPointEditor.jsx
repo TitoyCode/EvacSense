@@ -42,19 +42,23 @@ export default function AccessPointEditor({ token, nodes, building, selectedNode
       setMessage(demo ? `Radio assigned to ${demoRoom.name}.` : 'Wi-Fi coordinate anchor saved.');
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
-  const removeDemoRadio = async () => {
-    if (!window.confirm('Remove this demo radio? Room detection will pause until another pair is saved on this floor.')) return;
+  const removeRadio = async () => {
+    const removingDemo = anchors.some(anchor => anchor.id === savedId && anchor.demoRoomId);
+    const prompt = removingDemo
+      ? 'Remove this demo radio? Room detection will pause until another pair is saved on this floor.'
+      : 'Remove this Wi-Fi radio from indoor positioning?';
+    if (!window.confirm(prompt)) return;
     setBusy(true); setError(''); setMessage('');
     try {
       await apiRequest(`/nav/access-points/${encodeURIComponent(savedId)}`, token, { method: 'DELETE' });
       setAnchors(old => old.filter(anchor => anchor.id !== savedId));
       setSavedId('');
-      setForm({ ...empty, demoRoomId: '' });
-      setMessage('Demo radio removed.');
+      setForm(removingDemo ? { ...empty, demoRoomId: '' } : empty);
+      setMessage(removingDemo ? 'Demo radio removed.' : 'Wi-Fi radio removed.');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   };
-  const savedDemo = HOSTED_BUILD && anchors.some(anchor => anchor.id === savedId && anchor.demoRoomId);
+  const savedRadio = HOSTED_BUILD && anchors.find(anchor => anchor.id === savedId);
   return <form onSubmit={save}>
     <p className="field-help"><Radio size={15} /> Register each router by the BSSID broadcast by its Wi-Fi radio.</p>
     <label>Registered radio<select disabled={busy || loading} value={savedId} onChange={e => {
@@ -83,10 +87,10 @@ export default function AccessPointEditor({ token, nodes, building, selectedNode
       {demoRoom && <p className="field-help">{demoCount === 2 ? 'Two demo radios saved on this floor. Ready for a phone test.' : `${demoCount} of 2 demo radios saved on this floor.`}</p>}
     </> : <>
     <div className="form-grid"><label>Building<select required value={form.building} onChange={e => { update('building', e.target.value); update('floor', ''); }}>{buildings.map(b => <option key={b}>{b}</option>)}</select></label><label>Floor<select required value={form.floor} onChange={e => update('floor', e.target.value)}><option value="">Select floor</option>{floors.map(f => <option key={f} value={f}>Floor {f}</option>)}</select></label></div>
-    <fieldset><legend>Radio position on the plan</legend><div className="form-grid"><label>X coordinate<input required type="number" step="any" value={form.x} onChange={e => update('x', e.target.value)} /></label><label>Y coordinate<input required type="number" step="any" value={form.y} onChange={e => update('y', e.target.value)} /></label></div><p className="field-help">Use the same coordinates as the building map. Each floor needs at least three radios at different, noncollinear positions. Test the resulting Wi-Fi estimates on site.</p></fieldset>
-    {form.floor !== '' && <p className="field-help">{campusCount} coordinate anchors assigned to this floor.</p>}
+    <fieldset><legend>Radio position on the plan</legend><div className="form-grid"><label>X coordinate<input required type="number" step="any" value={form.x} onChange={e => update('x', e.target.value)} /></label><label>Y coordinate<input required type="number" step="any" value={form.y} onChange={e => update('y', e.target.value)} /></label></div><p className="field-help">Save one router per floor with its X and Y on the floor plan. When its signal is strongest, EvacSense selects the closest mapped room on that floor.</p></fieldset>
+    {form.floor !== '' && <p className="field-help">{campusCount === 0 ? 'Save a radio to enable Wi-Fi location on this floor.' : `${campusCount} saved ${campusCount === 1 ? 'radio' : 'radios'} on this floor. Test reception on site.`}</p>}
     </>}
-    <footer>{savedDemo && <button type="button" className="button danger" disabled={busy} onClick={removeDemoRadio}>Remove demo radio</button>}
+    <footer>{savedRadio && <button type="button" className="button danger" disabled={busy} onClick={removeRadio}>{savedRadio.demoRoomId ? 'Remove demo radio' : 'Remove Wi-Fi radio'}</button>}
       <button className="button primary" disabled={busy || loading || (demo && !demoRoom)}><Save size={15} />{busy ? 'Working…' : 'Save Wi-Fi radio'}</button></footer>
   </form>;
 }

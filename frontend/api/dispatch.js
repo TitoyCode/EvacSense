@@ -2,6 +2,7 @@ const { database, campusRecord, HttpError, ok } = require('../server/core.cjs');
 const { accounts } = require('../server/accounts.cjs');
 const { maps } = require('../server/maps.cjs');
 const { drills } = require('../server/drills.cjs');
+const { universityRegistration } = require('../server/university-registration.cjs');
 
 module.exports = async function dispatch(request, response) {
   response.setHeader('Cache-Control', 'no-store');
@@ -11,6 +12,10 @@ module.exports = async function dispatch(request, response) {
     const campusId = request.query?.campus || url.searchParams.get('campus');
     if (typeof route !== 'string' || route.length > 220 || (campusId && typeof campusId !== 'string')) {
       throw new HttpError(404, 'EvacSense endpoint not found.');
+    }
+    if (route === 'university-registrations' && !campusId) {
+      const result = await universityRegistration(request);
+      return response.status(result.status).json(result.body);
     }
     const sql = database();
     let result;

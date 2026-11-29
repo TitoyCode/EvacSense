@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, ClipboardList, LogOut, Map, Users } from 'lucide-react';
+import { Building2, ClipboardList, LogOut, Map, Users, Wifi } from 'lucide-react';
 import Brand from '../components/Brand';
 import BuildingMap from '../components/BuildingMap';
 import BuildingSetup from '../components/BuildingSetup';
 import CampusAdmin from '../components/CampusAdmin';
 import ManualPeoplePanel from '../components/ManualPeoplePanel';
 import PlanSubmissions from '../components/PlanSubmissions';
+import FloorWifiSetup from '../components/FloorWifiSetup';
 import { apiRequest } from '../lib/api';
-import { CAMPUS_PATH } from '../config';
+import { CAMPUS_PATH, HOSTED_BUILD } from '../config';
 
 const campusSetup = Boolean(CAMPUS_PATH || new URLSearchParams(window.location.search).get('campus') === 'main');
 const operationsLink = CAMPUS_PATH ? `${CAMPUS_PATH}/` : '/';
@@ -80,9 +81,10 @@ function SetupCampus({ token, tab }) {
   }
   return <>
     <div className="page-heading"><div><span className="eyebrow">CAMPUS SETUP</span><h1>{campus?.name || 'Campus workspace'}</h1></div><a href={operationsLink} className="button compact">Campus portal</a></div>
-    {error && tab !== 'map' && <div className="notice error" role="alert">{error}</div>}
+    {error && !['wifi', 'map'].includes(tab) && <div className="notice error" role="alert">{error}</div>}
     {tab === 'map' && <BuildingMap token={token} rawNodes={nodes} edges={edges} loading={loading} error={error}
-      onRefresh={refreshMap} canManage canBlock={false} campusDirectory={directory} />}
+      onRefresh={refreshMap} canManage canBlock={false} campusDirectory={directory} canEditCheckpoints={campus?.manualAccounts} />}
+    {tab === 'wifi' && <FloorWifiSetup token={token} nodes={nodes} directory={directory} loading={loading} error={error} />}
     {tab === 'plans' && <PlanSubmissions token={token} setupMode mappedBuildings={nodes.map(node => node.building)}
       onUsePlan={setSubmission} revision={revision} />}
     {tab === 'accounts' && campus && (campus.manualAccounts ? <ManualPeoplePanel token={token} canManageAdmins />
@@ -100,7 +102,7 @@ export default function SetupWorkspace({ token, user, campus, onLogout }) {
       <div className="workspace-label">SYSTEM ADMIN</div>
       <nav className="main-nav" aria-label="Setup navigation">
         <a className={!campusSetup ? 'active' : ''} href="/setup"><Building2 size={18} />All campuses</a>
-        {campusSetup && [[ClipboardList, 'plans', 'Submitted plans'], [Map, 'map', 'Map configuration'], [Users, 'accounts', 'People & access']].map(([Icon, id, label]) =>
+        {campusSetup && [[ClipboardList, 'plans', 'Submitted plans'], [Map, 'map', 'Map configuration'], ...(HOSTED_BUILD ? [[Wifi, 'wifi', 'Floor Wi-Fi']] : []), [Users, 'accounts', 'People & access']].map(([Icon, id, label]) =>
           <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}><Icon size={18} />{label}</button>)}
       </nav>
       <div className="sidebar-bottom"><div className="sidebar-user"><div className="avatar">ES</div><div><strong>{user.name}</strong><span>System Admin</span></div>

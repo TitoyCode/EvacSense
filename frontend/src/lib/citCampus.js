@@ -173,6 +173,34 @@ const campusPolygons = {
 };
 const siteCoordinate = ([x, y]) => [(x - 45) / 14, (y - 305) / 14];
 
+// The road and path traces are aligned with the existing directory footprints.
+// The campus coordinate system stays fixed so previously placed pins still line up.
+const citCampusRoads = [
+  ['N. Bacalso Avenue', 'road', 2.1, [[598, 1270], [634, 1244], [689, 1200], [737, 1161]]],
+  ['Drive by the covered court', 'road', 1.35, [[172, 642], [203, 632], [218, 623], [235, 614], [255, 608], [275, 606], [297, 607],
+    [318, 612], [338, 620], [355, 633], [371, 650], [383, 672], [392, 700], [400, 732], [410, 770], [419, 803], [429, 826], [441, 838]]],
+  ['Driveway turn by the courts', 'road', 1.1, [[499, 641], [487, 642], [458, 656], [439, 664], [427, 675], [423, 687], [427, 707],
+    [436, 740], [444, 776], [451, 808], [454, 829], [450, 835], [441, 838]]],
+  ['Front gate approach', 'path', .88, [[690, 1181], [694, 1172], [667, 1122], [642, 1069], [614, 1014], [592, 954], [572, 895],
+    [554, 834], [538, 776], [521, 718], [506, 667], [497, 632], [486, 603], [472, 592]]],
+  ['Path by the engineering buildings', 'path', .74, [[172, 642], [186, 677], [199, 718], [215, 757], [227, 799], [242, 844], [258, 893],
+    [271, 944], [286, 993], [299, 1044], [314, 1095], [327, 1148], [342, 1195]]],
+  ['Elementary courtyard paths', 'path', .71, [[203, 632], [211, 616], [224, 592], [245, 567], [272, 569], [310, 576], [361, 579],
+    [415, 584], [445, 587], [472, 592]]],
+  ['Back gate approach', 'path', .88, [[351, 336], [356, 372], [359, 413], [362, 453], [362, 493]]],
+  ['Elementary building passage', 'path', .7, [[359, 528], [363, 552], [361, 579]]],
+  ['Path by the front parking area', 'path', .78, [[342, 1195], [387, 1190], [431, 1181], [482, 1168], [528, 1155], [574, 1140],
+    [615, 1114], [642, 1069]]],
+  ['Passage by the academic building', 'path', .72, [[441, 838], [455, 837], [479, 830], [508, 821], [536, 815], [554, 834]]],
+].map(([name, kind, width, points]) => ({ name, kind, width, points: points.map(siteCoordinate) }));
+
+export const campusRoads = directory => directory.legacyCit ? citCampusRoads : directory.roads ?? [];
+export const campusCheckpoints = nodes => nodes.filter(node => node.id.startsWith('EXIT-') &&
+  Number.isFinite(node.campusPosition?.x) && Number.isFinite(node.campusPosition?.y));
+
+export const routeCampusCheckpoint = (route, nodes) =>
+  route?.campusHandoff?.checkpointId ? campusCheckpoints(nodes).find(node => node.id === route.campusHandoff.checkpointId) : undefined;
+
 export const campusModelNodes = citBuildings.map((building, index) => {
   const { id, name, x, y } = building;
   const [w, h] = campusSizes[index];
@@ -188,6 +216,7 @@ export const citReferenceDirectory = {
   name: 'CIT University campus',
   legacyCit: true,
   buildings: campusModelNodes,
+  roads: citCampusRoads,
   references: {
     B1: { aliases: ['NGE Building'], nodes: b1ReferenceNodes,
       floorNames: Object.fromEntries(b1Floors.map(floor => [floor, b1FloorName(floor)])), floorVoids: b1Voids },

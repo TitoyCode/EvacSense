@@ -4,6 +4,8 @@ const { emailDomain, reject } = require('./core.cjs');
 
 const deriveKey = promisify(scrypt);
 const cost = { N: 2 ** 15, r: 8, p: 3, maxmem: 48 * 1024 * 1024 };
+const loginEmail = body => typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+const deny = () => reject(401, 'Enter your campus email and password. Contact a campus administrator if you need access.');
 
 function passwordHash(password, salt) {
   return deriveKey(password, salt, 32, cost);
@@ -11,14 +13,30 @@ function passwordHash(password, salt) {
 
 async function issuePassword() {
   const password = randomBytes(18).toString('base64url');
+  return { password, hash: await hashCampusPassword(password) };
+}
+
+async function hashCampusPassword(password) {
   const salt = randomBytes(16);
   const key = await passwordHash(password, salt);
-  return { password, hash: `${salt.toString('base64url')}.${key.toString('base64url')}` };
+  return `${salt.toString('base64url')}.${key.toString('base64url')}`;
+}
+
+async function campusForLogin({ sql, body }) {
+  const email = loginEmail(body);
+  const domain = emailDomain(email);
+  if (!domain || email.length > 150) deny();
+
+  const campuses = await sql`select c.id, c.domains from evac.campuses c
+    join evac.people p on p.campus_id = c.id and p.email = ${email}
+    where ${domain} = any(c.domains) and p.status = 'active' and p.password_hash is not null
+    limit 2`;
+  if (campuses.length !== 1) deny();
+  return campuses[0];
 }
 
 async function authenticateCampusPassword({ sql, campus, body }) {
-  const deny = () => reject(401, 'Enter your campus email and password. Contact a campus administrator if you need access.');
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const email = loginEmail(body);
   if (email.length > 150 || !campus.domains.includes(emailDomain(email))
       || typeof body.password !== 'string' || body.password.length < 1 || body.password.length > 256) deny();
 
@@ -39,4 +57,4 @@ async function authenticateCampusPassword({ sql, campus, body }) {
   return current;
 }
 
-module.exports = { issuePassword, authenticateCampusPassword };
+module.exports = { issuePassword, hashCampusPassword, authenticateCampusPassword, campusForLogin };

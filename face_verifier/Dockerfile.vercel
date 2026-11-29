@@ -1,0 +1,14 @@
+FROM exadel/compreface-core:1.2.0@sha256:c9c70f0f270b1767bdf59d8e549f00f7d8f06e29315ac2ff624e276dcf37385b
+
+WORKDIR /app/ml
+RUN test -r /app/ml/.models/facenet/calculator/20180402-114759/20180402-114759.pb \
+    && chmod a+rx /app/ml/.models \
+    && chmod -R a+rX /app/ml/.models/facenet
+COPY verifier.py .
+ENV LOGGING_LEVEL_NAME=warning \
+    TF_NUM_INTRAOP_THREADS=1 \
+    TF_NUM_INTEROP_THREADS=1 \
+    OMP_NUM_THREADS=1
+
+EXPOSE 3000
+CMD ["sh", "-c", "exec uwsgi --module verifier:app --http-socket 0.0.0.0:${PORT:-3000} --master --workers 1 --enable-threads --need-app --disable-logging --die-on-term --uid www-data --gid www-data"]

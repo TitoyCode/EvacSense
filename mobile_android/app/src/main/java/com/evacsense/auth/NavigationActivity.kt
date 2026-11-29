@@ -39,6 +39,7 @@ class NavigationActivity : CampusSessionActivity(), IndoorLocationTracker.Listen
     private var route: JsonObject? = null
     private var origin = ""
     private var location: JsonObject? = null
+    private var checkpointArrival: JsonObject? = null
     private var measuredAt = 0L
     private var locationState = "locating"
     private var locationMessage = "Finding your indoor location…"
@@ -104,6 +105,9 @@ class NavigationActivity : CampusSessionActivity(), IndoorLocationTracker.Listen
         @JavascriptInterface fun ready() { runOnUiThread { ready = true; publish() } }
         @JavascriptInterface fun refresh() { runOnUiThread { refreshMap(); tracker.retry() } }
         @JavascriptInterface fun enableLocation() { runOnUiThread { this@NavigationActivity.enableLocation() } }
+        @JavascriptInterface fun checkIn() {
+            runOnUiThread { if (active && checkpointArrival != null) startActivity(Intent(this@NavigationActivity, CheckInActivity::class.java)) }
+        }
     }
     private fun publish() {
         if (!ready || isFinishing || isDestroyed) return
@@ -113,22 +117,34 @@ class NavigationActivity : CampusSessionActivity(), IndoorLocationTracker.Listen
             add("campusDirectory", campusDirectory)
             addProperty("origin", origin); addProperty("error", error); addProperty("loading", loading)
             add("location", location); addProperty("locationState", locationState); addProperty("locationMessage", locationMessage)
+            add("checkpointArrival", checkpointArrival)
         }
         map.evaluateJavascript("window.receiveMap && window.receiveMap($data)", null)
     }
     private fun cancelRequests() { requestVersion++; calls.forEach { it.cancel() }; calls.clear(); loading = false }
     private fun refreshMap() {
         if (loading || !active) return
-        loading = true; val version = ++requestVersion; publish()
+        loading = true; val version = ++requestVersion
+        if (nodes.size() == 0) publish()
         fetch(service.getMapNodes(token), version) { nodeData ->
             fetch(service.getMapEdges(token), version) { edgeData ->
-                nodes = nodeData.getAsJsonArray("nodes") ?: JsonArray()
+                val nextNodes = nodeData.getAsJsonArray("nodes") ?: JsonArray()
+                val nextEdges = edgeData.getAsJsonArray("edges") ?: JsonArray()
+                val changed = nodes.size() > 0 && (nodes != nextNodes || edges != nextEdges)
+                nodes = nextNodes
                 citDirectory = nodeData.get("citDirectory")?.asBoolean == true
                 campusDirectory = nodeData.get("campusDirectory")?.takeIf { it.isJsonObject }?.asJsonObject
-                edges = edgeData.getAsJsonArray("edges") ?: JsonArray()
-                if (origin.isEmpty() || locationState != "tracking" || !IndoorFixPolicy.isFresh(measuredAt, SystemClock.elapsedRealtime())) { route = null; error = null; loading = false; publish() }
-                else fetch(service.getMapRoute(token, origin), version) { routeData ->
-                    route = routeData.getAsJsonObject("route"); error = null; loading = false; publish()
+                edges = nextEdges
+                val canRoute = origin.isNotEmpty() && locationState == "tracking" && IndoorFixPolicy.isFresh(measuredAt, SystemClock.elapsedRealtime())
+                if (canRoute && (changed || error != null)) {
+                    val requestedFix = measuredAt
+                    fetch(service.getMapRoute(token, origin), version) { routeData ->
+                        if (measuredAt == requestedFix) route = routeData.getAsJsonObject("route")
+                        error = null; loading = false; publish()
+                    }
+                } else {
+                    if (!canRoute) route = null
+                    error = null; loading = false; publish()
                 }
             }
         }
@@ -156,17 +172,19 @@ class NavigationActivity : CampusSessionActivity(), IndoorLocationTracker.Listen
     private fun fail(message: String) { route = null; loading = false; error = message; publish() }
     override fun onLocation(result: JsonObject, measuredAtMs: Long) {
         if (!active) return
-        cancelRequests()
-        location = result.getAsJsonObject("location"); measuredAt = measuredAtMs
+        location = result.get("location")?.takeIf { it.isJsonObject }?.asJsonObject
+        checkpointArrival = result.get("checkpointArrival")?.takeIf { it.isJsonObject }?.asJsonObject
+        measuredAt = measuredAtMs
         origin = location?.get("roomId")?.asString ?: ""
-        locationState = "tracking"; locationMessage = "Indoor position estimated from campus Wi-Fi"
+        locationState = if (checkpointArrival != null) "checkpoint" else "tracking"
+        locationMessage = if (checkpointArrival != null) "Checkpoint Wi-Fi detected" else "Indoor position estimated from campus Wi-Fi"
         route = result.get("route")?.takeUnless { it.isJsonNull }?.asJsonObject
         error = if (route == null) result.get("message")?.asString else null
-        publish(); refreshMap()
+        publish()
     }
     override fun onLocationState(state: String, message: String) {
         locationState = state; locationMessage = message
-        location = null; origin = ""; route = null; measuredAt = 0; error = null
+        location = null; checkpointArrival = null; origin = ""; route = null; measuredAt = 0; error = null
         publish()
     }
     private fun enableLocation() {
@@ -184,15 +202,19 @@ class NavigationActivity : CampusSessionActivity(), IndoorLocationTracker.Listen
     }
     private fun confirmDistress() {
         val userId = prefs.getString("user_id", null) ?: return
-        val place = nodes.firstOrNull { it.asJsonObject.get("id").asString == origin }?.asJsonObject?.get("name")?.asString
-        val reportedLocation = place ?: "Indoor location unavailable"
-        AlertDialog.Builder(this).setTitle("Request assistance?").setMessage("Send an assistance alert to the safety team. Reported location: $reportedLocation.")
+        val reportedLocation = checkpointArrival?.get("name")?.asString
+            ?: location?.get("name")?.asString ?: "Location unavailable"
+        AlertDialog.Builder(this).setTitle("Request assistance?")
+            .setMessage("Send your available Wi-Fi location to the drill coordinator. Current estimate: $reportedLocation.")
             .setNegativeButton("Cancel", null).setPositiveButton("Send alert") { _, _ ->
                 val button = findViewById<Button>(R.id.distressButton); button.isEnabled = false
-                service.submitDistressAlert(token, DistressRequest(userId, reportedLocation, Instant.now().toString())).enqueue(object : Callback<DistressResponse> {
+                service.submitDistressAlert(token, DistressRequest(userId, reportedLocation, Instant.now().toString(),
+                    tracker.assistanceScans(), tracker.connectedWifi())).enqueue(object : Callback<DistressResponse> {
                     override fun onResponse(call: Call<DistressResponse>, response: Response<DistressResponse>) {
                         button.isEnabled = true
-                        Toast.makeText(this@NavigationActivity, if (response.isSuccessful && response.body()?.status == "success") "Assistance alert sent." else "Alert was not sent. Contact a marshal directly.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@NavigationActivity, if (response.isSuccessful && response.body()?.status == "success")
+                            response.body()?.message ?: "Assistance alert sent."
+                        else "Alert was not sent. Contact a marshal directly.", Toast.LENGTH_LONG).show()
                     }
                     override fun onFailure(call: Call<DistressResponse>, t: Throwable) { button.isEnabled = true; Toast.makeText(this@NavigationActivity, "No connection. Alert was not sent. Contact a marshal directly.", Toast.LENGTH_LONG).show() }
                 })

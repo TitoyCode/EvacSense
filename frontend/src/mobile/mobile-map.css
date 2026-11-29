@@ -42,6 +42,10 @@ html, body, #root { min-height: 100%; }
 .mobile-map-help > svg { vertical-align: -3px; margin-right: 5px; }
 .mobile-route-card { background: white; border: 1px solid var(--line); padding: 18px; border-radius: 6px; }
 .mobile-route-card > .button { width: 100%; min-height: 46px; justify-content: center; margin-top: 8px; }
+.mobile-route-directions { margin-top: 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: 13px; }
+.mobile-route-directions summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.mobile-route-directions ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+.mobile-route-directions li { padding: 4px 0; }
 .mobile-direction { border-top: 1px solid var(--line); padding-top: 18px; }
 .mobile-direction p { margin: 10px 0 18px; line-height: 1.7; font-size: 14px; }
 .mobile-direction > div { display: flex; justify-content: space-between; gap: 10px; }

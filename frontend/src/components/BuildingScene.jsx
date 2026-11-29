@@ -10,11 +10,11 @@ const PALETTE = {
   assembly: { fill: 'var(--map-assembly)', wall: 'var(--map-assembly-wall)', stroke: 'var(--map-assembly-outline)' },
 };
 
-export default function BuildingScene({ nodes, network, guidance, floor, floors, selected, onSelect, onFloorChange, showLabels, showConnections, position, interactive = true, campus = false, reference = false, floorVoids }) {
+export default function BuildingScene({ nodes, network, guidance, floor, floors, selected, onSelect, onFloorChange, showLabels, showConnections, position, interactive = true, campus = false, reference = false, floorVoids, onPickPoint, roads = [], checkpoints = [], onSelectCheckpoint, campusHandoff, campusGuide = [], tracingGuide = false, occupiedCheckpointId, startFlat = false, placementLabel }) {
   const [yaw, setYaw] = useState(-0.48);
   const [elevation, setElevation] = useState(0.68);
   const [zoom, setZoom] = useState(1);
-  const [flat, setFlat] = useState(false);
+  const [flat, setFlat] = useState(startFlat);
   const [exploded, setExploded] = useState(true);
   const sceneRef = useRef(null);
   const [viewport, setViewport] = useState({ width: 900, height: 570 });
@@ -59,6 +59,21 @@ export default function BuildingScene({ nodes, network, guidance, floor, floors,
   const visibleFloors = [...new Set(visible.map(n => n.floor))].sort((a, b) => a - b);
   const reset = () => { setYaw(-0.48); setElevation(0.68); setZoom(1); };
 
+  const pickPoint = event => {
+    const svg = event.currentTarget;
+    const matrix = svg.getScreenCTM();
+    if (!matrix || dragged.current || floor === 'all') return;
+    const click = svg.createSVGPoint();
+    click.x = event.clientX; click.y = event.clientY;
+    const view = click.matrixTransform(matrix.inverse());
+    const [ox, oy] = project(0, 0), [px, py] = project(1, 0), [qx, qy] = project(0, 1);
+    const a = px - ox, b = qx - ox, c = py - oy, d = qy - oy;
+    const determinant = a * d - b * c;
+    if (!determinant) return;
+    onPickPoint(((view.x - ox) * d - (view.y - oy) * b) / determinant,
+      ((view.y - oy) * a - (view.x - ox) * c) / determinant);
+  };
+
   const renderNode = n => {
     const active = selected === n.id;
     const color = active ? { fill: 'var(--map-selected)', wall: 'var(--map-selected-wall)', stroke: 'var(--map-selected-outline)' } : PALETTE[n.type];
@@ -70,7 +85,7 @@ export default function BuildingScene({ nodes, network, guidance, floor, floors,
     const label = n.shortLabel || (n.type === 'room' ? n.id.replace(/^ROOM-/, '').replace(/^\d+-/, '').slice(0, 9) : n.type === 'stairs' ? (floor === 'all' ? 'ST' : 'STAIRS') : n.type === 'assembly' ? 'ASSEMBLY' : '');
     const subject = campus ? `${n.id} · ${n.name}` : `${n.name}, floor ${n.floor}`;
     return <g key={n.id} className="map-room" role={interactive ? 'button' : 'img'} tabIndex={interactive ? 0 : undefined} aria-label={subject} aria-pressed={interactive ? active : undefined}
-      onClick={e => { e.stopPropagation(); if (interactive && !dragged.current) onSelect(n.id); }}
+      onClick={e => { if (!onPickPoint) { e.stopPropagation(); if (interactive && !dragged.current) onSelect(n.id); } }}
       onKeyDown={e => { if (interactive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(n.id); } }}>
       <title>{subject}</title>
       {!flat && corners.map((a, i) => {
@@ -87,14 +102,31 @@ export default function BuildingScene({ nodes, network, guidance, floor, floors,
       {active && <circle cx={cp[0]} cy={cp[1] - 17} r="5" fill="var(--map-selected-outline)" stroke="white" strokeWidth="2" />}
     </g>;
   };
+  const renderCheckpoints = () => checkpoints.map(point => {
+    const [x, y] = project(point.campusPosition.x, point.campusPosition.y);
+    const active = selected === point.id;
+    const canSelect = Boolean(onSelectCheckpoint);
+    return <g className={`campus-checkpoint-marker${active ? ' selected' : ''}`} key={point.id} transform={`translate(${x} ${y})`}
+      role={canSelect ? 'button' : 'img'} aria-label={`Checkpoint: ${point.name}`} aria-pressed={canSelect ? active : undefined}
+      tabIndex={canSelect ? 0 : undefined} pointerEvents={canSelect ? undefined : 'none'}
+      onClick={canSelect ? event => { event.stopPropagation(); if (!dragged.current) onSelectCheckpoint(point.id); } : undefined}
+      onKeyDown={canSelect ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectCheckpoint(point.id); } } : undefined}>
+      <title>{point.name}</title><path d="M0 1 C-2-3-9-8-9-15a9 9 0 1 1 18 0C9-8 2-3 0 1Z" /><circle cy="-15" r="3" />
+      {(active || checkpoints.length <= 6) && <text y="16" textAnchor="middle">{point.name}</text>}
+      {point.id === occupiedCheckpointId && <g className="checkpoint-user-position" role="img" aria-label="Your estimated position at the checkpoint" pointerEvents="none">
+        <rect x="-18" y="-48" width="36" height="18" rx="4" fill="#426b9b" />
+        <text y="-35" textAnchor="middle" style={{ fill: 'white', stroke: 'none', fontSize: 9 }}>YOU</text>
+      </g>}
+    </g>;
+  });
 
   return <div className="building-scene" ref={sceneRef}>
     <div className="scene-view-toggle segmented" aria-label="Map view">
-      <button className={!flat ? 'selected' : ''} onClick={() => setFlat(false)} aria-pressed={!flat}><Box size={14} />3D view</button>
-      <button className={flat ? 'selected' : ''} onClick={() => { if (floor === 'all') onFloorChange(String(floors[0])); setFlat(true); }} aria-pressed={flat}>2D plan</button>
+      <button type="button" className={!flat ? 'selected' : ''} onClick={() => setFlat(false)} aria-pressed={!flat}><Box size={14} />3D view</button>
+      <button type="button" className={flat ? 'selected' : ''} onClick={() => { if (floor === 'all') onFloorChange(String(floors[0])); setFlat(true); }} aria-pressed={flat}>2D plan</button>
     </div>
     <div className="scene-context"><span className="status-dot" />{campus ? 'Campus overview' : floor === 'all' ? 'Building overview' : `Floor ${floor}`}<span>·</span>{reference ? 'Reference model' : 'Spatial model'}</div>
-    <svg className="scene-svg" viewBox={`0 0 ${viewport.width} ${viewport.height}`} aria-label={campus ? 'Interactive campus model. Select a building to view its floors.'
+    <svg className="scene-svg" viewBox={`0 0 ${viewport.width} ${viewport.height}`} onClick={onPickPoint ? pickPoint : undefined} aria-label={onPickPoint ? (placementLabel ? `${placementLabel} placement map` : campus ? 'Campus checkpoint placement map' : 'Assembly point placement map') : campus ? 'Interactive campus model. Select a building to view its floors.'
       : reference ? 'Interactive building reference model. Select a floor or room.'
       : interactive ? 'Interactive building map. Drag to rotate, use controls to zoom. Select a room to plan a route.' : 'Live building map. Drag to rotate and use controls to zoom. Your position and route update automatically.'}
       onPointerDown={e => { if (e.button !== 0) return; pointer.current = { x: e.clientX, y: e.clientY, yaw, elevation }; dragged.current = false; }}
@@ -122,30 +154,46 @@ export default function BuildingScene({ nodes, network, guidance, floor, floors,
               : <polygon points={points(slab)} fill="var(--map-platform)" stroke="var(--map-platform-outline)" strokeWidth="1" />}
             {!campus && <g transform={`translate(${label[0] - 28},${label[1] - 14})`}><rect x="-14" y="-12" width="32" height="24" rx="5" fill="var(--paper)" stroke="var(--map-platform-outline)" /><text textAnchor="middle" x="2" y="4" fill="var(--map-label)" fontSize="10" fontWeight="600">F{f}</text></g>}
           </>}
+          {campus && <g pointerEvents="none">
+            {roads.map(road => {
+              const width = Math.max(3, road.width * scale);
+              return <g key={road.name} className={`campus-road${road.kind === 'path' ? ' campus-path' : ''}`}>
+                <title>{road.name}</title>
+                <polyline className="road-edge" points={points(road.points)} strokeWidth={width + 2} />
+                <polyline className="road-surface" points={points(road.points)} strokeWidth={width} />
+              </g>;
+            })}
+          </g>}
           {[...onFloor].sort((a, b) => {
             if (a.type === 'corridor' && b.type !== 'corridor') return -1;
             if (b.type === 'corridor' && a.type !== 'corridor') return 1;
             const depth = n => ((n.xMin + n.xMax) * Math.sin(yaw) + (n.yMin + n.yMax) * Math.cos(yaw));
             return depth(a) - depth(b);
           }).map(renderNode)}
-          {network && <WalkingLayer network={network} guidance={guidance} floor={f} visibleIds={visibleIds} selected={selected} showWalkways={showConnections} showOrigin={!position}
+          {campus && campusGuide.length > 1 && <g className="campus-outdoor-guide" role="img" aria-label="Outdoor guide to the checkpoint" pointerEvents="none">
+            <polyline className="outdoor-guide-halo" points={points(campusGuide)} />
+            <polyline points={points(campusGuide)} />
+            <circle cx={project(...campusGuide[0])[0]} cy={project(...campusGuide[0])[1]} r="5" />
+          </g>}
+          {campus && renderCheckpoints()}
+          {network && <WalkingLayer network={network} guidance={guidance} floor={f} visibleIds={visibleIds} selected={selected} showWalkways={showConnections} showOrigin={!position} campusHandoff={campusHandoff}
             project={(p, level) => project(p[0], p[1], zFor({ floor: level }) + 0.2)} />}
           {position && Number(position.floor) === f && Number.isFinite(Number(position.x)) && Number.isFinite(Number(position.y)) && (() => {
             const p = project(Number(position.x), Number(position.y), zFor({ floor: f }) + .3);
-            return <g className="user-position" transform={`translate(${p[0]},${p[1]})`} role="img" aria-label="Your estimated indoor position" pointerEvents="none"><circle r="13" fill="#426b9b" fillOpacity=".15" /><circle r="6" fill="#426b9b" stroke="white" strokeWidth="2.5" /><rect x="-18" y="-34" width="36" height="18" rx="4" fill="#426b9b" /><text y="-21" textAnchor="middle" fill="white" fontSize="9" fontWeight="700">YOU</text></g>;
+            return <g className="user-position" transform={`translate(${p[0]},${p[1]})`} role="img" aria-label={placementLabel || 'Your estimated indoor position'} pointerEvents="none"><circle r="13" fill="#426b9b" fillOpacity=".15" /><circle r="6" fill="#426b9b" stroke="white" strokeWidth="2.5" /><rect x="-21" y="-34" width="42" height="18" rx="4" fill="#426b9b" /><text y="-21" textAnchor="middle" fill="white" fontSize="9" fontWeight="700">{placementLabel ? 'WI-FI' : 'YOU'}</text></g>;
           })()}
         </g>;
       })}
     </svg>
     <div className="scene-compass" title="Model axes; geographic north has not been surveyed"><span>Y</span><Crosshair size={26} strokeWidth={1} /><small>X →</small></div>
     <div className="scene-controls">
-      <button className="icon-button" title="Zoom in" aria-label="Zoom in" disabled={zoom >= 2.4} onClick={() => setZoom(z => Math.min(2.4, z + 0.2))}><Plus size={17} /></button>
-      <button className="icon-button" title="Zoom out" aria-label="Zoom out" disabled={zoom <= 0.6} onClick={() => setZoom(z => Math.max(0.6, z - 0.2))}><Minus size={17} /></button>
+      <button type="button" className="icon-button" title="Zoom in" aria-label="Zoom in" disabled={zoom >= 2.4} onClick={() => setZoom(z => Math.min(2.4, z + 0.2))}><Plus size={17} /></button>
+      <button type="button" className="icon-button" title="Zoom out" aria-label="Zoom out" disabled={zoom <= 0.6} onClick={() => setZoom(z => Math.max(0.6, z - 0.2))}><Minus size={17} /></button>
       <span />
-      <button className="icon-button" title="Rotate building" aria-label="Rotate building" disabled={flat} onClick={() => setYaw(y => y + Math.PI / 6)}><RotateCw size={17} /></button>
-      <button className={`icon-button ${exploded ? 'is-active' : ''}`} title="Separate floors" aria-label="Separate floors" aria-pressed={exploded} disabled={flat || floor !== 'all'} onClick={() => setExploded(v => !v)}><Layers size={17} /></button>
-      <button className="icon-button" title="Reset view" aria-label="Reset view" onClick={reset}><RotateCcw size={17} /></button>
+      <button type="button" className="icon-button" title="Rotate building" aria-label="Rotate building" disabled={flat} onClick={() => setYaw(y => y + Math.PI / 6)}><RotateCw size={17} /></button>
+      <button type="button" className={`icon-button ${exploded ? 'is-active' : ''}`} title="Separate floors" aria-label="Separate floors" aria-pressed={exploded} disabled={flat || floor !== 'all'} onClick={() => setExploded(v => !v)}><Layers size={17} /></button>
+      <button type="button" className="icon-button" title="Reset view" aria-label="Reset view" onClick={reset}><RotateCcw size={17} /></button>
     </div>
-    <div className="scene-hint">{campus ? 'Select a building to view its floors' : !interactive ? (flat ? 'Your location updates automatically' : 'Drag to rotate · Automatic location') : flat ? 'Select a space to inspect it' : 'Drag to rotate · Select a space to inspect it'}</div>
+    <div className="scene-hint">{placementLabel ? `Click to place the ${placementLabel}` : onPickPoint ? (tracingGuide ? 'Click to trace the outdoor walkway' : 'Click to place the checkpoint') : campus ? 'Select a building or checkpoint' : !interactive ? (flat ? 'Your location updates automatically' : 'Drag to rotate · Automatic location') : flat ? 'Select a space to inspect it' : 'Drag to rotate · Select a space to inspect it'}</div>
   </div>;
 }

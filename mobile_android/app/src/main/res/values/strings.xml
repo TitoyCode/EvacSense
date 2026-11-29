@@ -1,5 +1,34 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="password_change">Change password</string>
+    <string name="password_current">Current campus password</string>
+    <string name="password_new">New password</string>
+    <string name="password_confirm">Confirm new password</string>
+    <string name="password_length">Use 12 to 128 characters.</string>
+    <string name="password_mismatch">The new passwords do not match.</string>
+    <string name="password_changed">Password changed. Other sessions signed out.</string>
+    <string name="password_failed">Password change could not be confirmed. Check your connection and try again.</string>
+    <string name="checkpoint_title">Class and checkpoint</string>
+    <string name="checkpoint_file_help">Upload a CSV with campus student IDs in the first column to replace your class list.</string>
+    <string name="checkpoint_upload">Upload class list</string>
+    <string name="checkpoint_invalid_file">Use a CSV with up to 250 campus student IDs in the first column.</string>
+    <string name="checkpoint_uploaded">Saved %1$d students in your class list.</string>
+    <string name="checkpoint_select">Select your checkpoint</string>
+    <string name="checkpoint_student_id">Campus student ID</string>
+    <string name="checkpoint_bad_id">Enter a valid campus student ID.</string>
+    <string name="checkpoint_find">Find student</string>
+    <string name="checkpoint_no_drill">Waiting for an active drill</string>
+    <string name="checkpoint_not_found">No student with that ID was found in this drill.</string>
+    <string name="checkpoint_my_class">My class</string>
+    <string name="checkpoint_others">Other students</string>
+    <string name="checkpoint_safe">Safe</string>
+    <string name="checkpoint_pending">Awaiting verification</string>
+    <string name="checkpoint_verified">Verified at %1$s by %2$s</string>
+    <string name="checkpoint_verify">Verify in person</string>
+    <string name="checkpoint_mark_safe">Mark safe</string>
+    <string name="checkpoint_confirm">Confirm you have identified %1$s in person at %2$s.</string>
+    <string name="checkpoint_saved">Checkpoint updated.</string>
+    <string name="checkpoint_unavailable">Checkpoint update unavailable. Check your connection.</string>
     <string name="app_name">EvacSense</string>
     <string name="checkin_text_evacuation_management" formatted="false">EVACUATION MANAGEMENT</string>
     <string name="checkin_text_assembly_accountability" formatted="false">ASSEMBLY ACCOUNTABILITY</string>
@@ -28,6 +57,8 @@
     <string name="connection_text_server_connection" formatted="false">SERVER CONNECTION</string>
     <string name="connection_text_connect_your_campus" formatted="false">Connect your campus.</string>
     <string name="connection_text_use_the_same_backend_as_the_web_application_your_saved" formatted="false">Use the same backend as the web application. Your saved address applies to sign-in, building plans, check-in, and alerts.</string>
+    <string name="connection_use_automatic">Use automatic campus selection</string>
+    <string name="connection_automatic_enabled">Automatic campus selection is enabled.</string>
     <string name="connection_text_server_address" formatted="false">Server address</string>
     <string name="connection_hint_http_10_0_2_2_5000" formatted="false">http://10.0.2.2:5000/</string>
     <string name="connection_text_android_emulator_http_10_0_2_2_5000_physical_phone_use" formatted="false">Android emulator: http://10.0.2.2:5000/ Physical phone: use the server computer address on the same Wi-Fi.</string>
@@ -89,7 +120,7 @@
     <string name="register_text_institutional_email" formatted="false">Institutional Email</string>
     <string name="register_hint_username_student_cit_edu_or_cit_edu" formatted="false">Institutional email</string>
     <string name="register_text_student_or_employee_id" formatted="false">Student or Employee ID</string>
-    <string name="register_hint_e_g_usr_006" formatted="false">e.g. USR-006</string>
+    <string name="register_hint_e_g_usr_006">12-3456-789</string>
     <string name="register_text_create_password" formatted="false">Create Password</string>
     <string name="register_hint" formatted="false">••••••••••••</string>
     <string name="register_text_submit_registration" formatted="false">Submit Registration</string>
@@ -103,4 +134,49 @@
     <string name="teacher_dashboard_text_open_building_map" formatted="false">Open building map</string>
     <string name="teacher_dashboard_text_classroom_roster" formatted="false">CLASSROOM ROSTER</string>
     <string name="dashboard_remove_photo">Remove check-in photo</string>
+    <string name="campus_register">Request campus access</string>
+    <string name="register_campus_id">Campus-issued ID (##-####-###)</string>
+    <string name="registration_help">Use your campus-issued ID and institutional email. Your campus administrator must authorize your ID and approve your registration.</string>
+    <string name="registration_submitted">Registration submitted for campus approval.</string>
+    <string name="registration_failed">Could not submit your registration. Try again.</string>
+    <string name="peers_title">Peer check-in</string>
+    <string name="peers_help">Choose an assembly point, enter your classmate’s campus ID, and take their photo with their permission. A campus marshal confirms their arrival.</string>
+    <string name="peers_point">Assembly point</string>
+    <string name="peers_select">Select an assembly point</string>
+    <string name="peers_empty">No classmates in your sections yet.</string>
+    <string name="peers_unavailable">Classmate check-in is unavailable. Try again shortly.</string>
+    <string name="peers_reported_point">Reported at %1$s</string>
+    <string name="peers_report">Verify ID and open camera</string>
+    <string name="peers_confirm">With %1$s’s permission, take a clear photo of their face at %2$s to match it against their enrolled photo.</string>
+    <string name="peers_sent">Arrival reported for marshal verification.</string>
+    <string name="peers_id">Classmate’s campus ID</string>
+    <string name="peers_id_mismatch">Enter this classmate’s campus ID exactly as it appears on their ID card.</string>
+    <string name="peers_camera">Agree and open camera</string>
+    <string name="peers_submitting">Verifying your classmate’s face…</string>
+    <string name="peers_pending_marshal">Reported at %1$s · Awaiting marshal verification</string>
+    <string name="campus_checkpoint_staff_checkin">Go to the assembly point and wait for checkpoint Wi-Fi to be detected. If you need help checking in, see a campus marshal.</string>
+    <string name="campus_checkpoint_detected">Checkpoint Wi-Fi detected at %1$s</string>
+    <string name="campus_checkpoint_ready">You can request check-in now.</string>
+    <string name="campus_checkpoint_request">Request check-in</string>
+    <string name="campus_checkpoint_allow_location">Allow precise location</string>
+    <string name="campus_checkpoint_submitting">Sending check-in request…</string>
+    <string name="campus_checkpoint_waiting">Check-in requested. Wait for staff confirmation.</string>
+    <string name="campus_checkpoint_confirmed">Your check-in is confirmed.</string>
+    <string name="registration_id_format">Use the format ##-####-###, for example 12-3456-789.</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="connection_floor_wifi">Floor Wi-Fi setup</string>
+    <string name="connection_router_help">Connect to the router you want to assign. Read and copy its BSSID into the campus Floor Wi-Fi page.</string>
+    <string name="connection_read_router">Read connected router</string>
+    <string name="connection_copy_router">Copy BSSID</string>
+    <string name="connection_router_unavailable">Connect to a Wi-Fi router and turn on Location in Android settings, then try again.</string>
+    <string name="connection_router_permission">Allow precise location to read the connected router.</string>
+    <string name="connection_router_copied">Copied BSSID %1$s</string>
+    <string name="checkin_face_unavailable">Face verification is temporarily unavailable. Ask a campus marshal to confirm your arrival.</string>
+    <string name="checkin_face_enroll">Enroll your face on your dashboard first, or ask a campus marshal to confirm your arrival.</string>
+    <string name="checkin_face_camera">Take a selfie showing only your face to check in.</string>
+    <string name="checkin_self">Self check-in</string>
+    <string name="checkin_self_ready">Tap Self check-in to verify your face and confirm your arrival.</string>
+    <string name="checkin_self_wifi">Go to the assembly point and wait for the checkpoint Wi-Fi signal, then tap Self check-in again.</string>
+    <string name="checkin_campus_loading">Campus check-in settings are unavailable. Reopen this screen to retry, or see a campus marshal.</string>
 </resources>

@@ -14,11 +14,17 @@
             <TextView style="@style/Evac.Body" android:text="@string/checkin_text_complete_check_in_when_you_have_reached_the_designated_as" />
             <LinearLayout style="@style/Evac.Card" android:id="@+id/networkStateBanner">
                 <TextView style="@style/Evac.Body" android:id="@+id/networkStateText" android:text="@string/checkin_text_checking_connection" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/checkinLocationPermissionButton"
+                    android:text="@string/campus_checkpoint_allow_location" android:visibility="gone" />
             </LinearLayout>
             <LinearLayout style="@style/Evac.Card">
                 <TextView style="@style/Evac.Label" android:text="@string/checkin_text_01_confirm_arrival" />
                 <TextView style="@style/Evac.Body" android:id="@+id/arrivalStatusText" android:text="@string/checkin_text_waiting_for_arrival_verification" />
                 <Button style="@style/Evac.Primary" android:id="@+id/detectArrivalButton" android:text="@string/checkin_text_check_assembly_arrival" />
+                <TextView style="@style/Evac.Body" android:id="@+id/requestFaceStatus"
+                    android:visibility="gone" android:accessibilityLiveRegion="polite" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/checkinPeerButton"
+                    android:text="@string/peers_title" android:visibility="gone" />
                 <Button style="@style/Evac.Secondary" android:id="@+id/manualArrivalButton" android:text="@string/checkin_text_confirm_arrival_manually" />
             </LinearLayout>
             <LinearLayout style="@style/Evac.Card" android:id="@+id/biometricsCard" android:visibility="gone">

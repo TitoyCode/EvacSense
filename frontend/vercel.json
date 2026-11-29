@@ -8,11 +8,34 @@
     { "source": "/campus/:campus/api/:route*", "destination": "/api/dispatch?campus=:campus&route=:route*" },
     { "source": "/api/:route*", "destination": "/api/dispatch?route=:route*" },
     { "source": "/platform/campuses", "destination": "/api/dispatch?route=platform/campuses" },
-    { "source": "/setup", "destination": "/index.html" },
-    { "source": "/campus/:id", "destination": "/index.html" },
-    { "source": "/campus/:id/setup", "destination": "/index.html" }
+    { "source": "/setup", "destination": "/workspace.html" },
+    { "source": "/setup/", "destination": "/workspace.html" },
+    { "source": "/campus/:id", "destination": "/workspace.html" },
+    { "source": "/campus/:id/", "destination": "/workspace.html" },
+    { "source": "/campus/:id/setup", "destination": "/workspace.html" },
+    { "source": "/campus/:id/setup/", "destination": "/workspace.html" }
   ],
   "headers": [
+    {
+      "source": "/setup",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/setup/",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/campus/:id/setup",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/campus/:id/setup/",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/workspace.html",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
     {
       "source": "/(.*)",
       "headers": [

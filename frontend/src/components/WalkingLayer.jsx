@@ -11,7 +11,7 @@ function arrows(points) {
   return result;
 }
 
-export default function WalkingLayer({ network, guidance, floor, visibleIds, project, showWalkways, selected, showOrigin = true }) {
+export default function WalkingLayer({ network, guidance, floor, visibleIds, project, showWalkways, selected, showOrigin = true, campusHandoff }) {
   const screen = points => points.map(p => project(p, floor));
   const pointsString = points => points.map(p => p.join(',')).join(' ');
   const links = network.links.filter(e => e.floor === floor && !e.issue && visibleIds.has(e.fromNodeId) && visibleIds.has(e.toNodeId));
@@ -50,7 +50,12 @@ export default function WalkingLayer({ network, guidance, floor, visibleIds, pro
     })()}
     {destination?.floor === floor && destination.points.length > 0 && !guidance.issues.length && (() => {
       const p = project(destination.points[destination.points.length - 1], floor);
-      return <g className="route-destination" transform={`translate(${p[0]},${p[1]})`}><circle r="7" fill="var(--route)" stroke="white" strokeWidth="2.5" /><path d="m-3 0 2 2 4-4" fill="none" stroke="white" strokeWidth="1.5" /><rect x="-40" y="-33" width="80" height="21" rx="4" fill="var(--success)" /><text y="-19" textAnchor="middle" fill="white" fontSize="9" fontWeight="600">ASSEMBLY</text></g>;
+      return <g className="route-destination" transform={`translate(${p[0]},${p[1]})`}>
+        <circle r="7" fill="var(--route)" stroke="white" strokeWidth="2.5" />
+        {!campusHandoff && <path d="m-3 0 2 2 4-4" fill="none" stroke="white" strokeWidth="1.5" />}
+        <rect x="-49" y="-33" width="98" height="21" rx="4" fill="var(--success)" />
+        <text y="-19" textAnchor="middle" fill="white" fontSize="9" fontWeight="600">{campusHandoff ? 'EXIT APPROACH' : 'ASSEMBLY'}</text>
+      </g>;
     })()}
     {landings.map((landing, i) => {
       const p = project(landing.point, floor), width = landing.text.length * 5.2 + 16;

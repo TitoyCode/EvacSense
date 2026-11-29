@@ -12,7 +12,8 @@ data class AuthResponse(
     @SerializedName("session") val session: SessionDetails?,
     @SerializedName("redirect") val redirect: String?,
     @SerializedName("message") val message: String?,
-    @SerializedName("errors") val errors: List<String>?
+    @SerializedName("errors") val errors: List<String>?,
+    @SerializedName("campusId") val campusId: String? = null
 )
 
 data class SessionDetails(

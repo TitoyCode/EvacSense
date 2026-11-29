@@ -7,11 +7,12 @@ import CampusDirectory from './CampusDirectory';
 import MapEditor from './MapEditor';
 import RouteGuide, { walkingDirections } from './RouteGuide';
 import { apiRequest } from '../lib/api';
+import { campusCheckpoints } from '../lib/citCampus';
 import { buildingNodes, getBuildings, normalizeNode, routeIsValid } from '../lib/mapGeometry';
 import { readPlanAsset } from '../lib/planAssets';
 import { buildGuidedRoute, buildWalkingNetwork } from '../lib/walkingPaths';
 
-export default function BuildingMap({ token, rawNodes, edges, loading, error, onRefresh, canManage, canBlock = canManage, campusDirectory = false, occupancy = [] }) {
+export default function BuildingMap({ token, rawNodes, edges, loading, error, onRefresh, canManage, canBlock = canManage, campusDirectory = false, occupancy = [], canEditCheckpoints = false }) {
   const nodes = useMemo(() => rawNodes.map(normalizeNode), [rawNodes]);
   const buildings = useMemo(() => getBuildings(nodes), [nodes]);
   const walkingNetwork = useMemo(() => buildWalkingNetwork(nodes, edges), [nodes, edges]);
@@ -36,39 +37,51 @@ export default function BuildingMap({ token, rawNodes, edges, loading, error, on
   const [guideStep, setGuideStep] = useState(null);
   const sceneRef = useRef(null);
   const requestId = useRef(0);
+  const currentGraph = useRef({ nodes, edges });
+  useEffect(() => { currentGraph.current = { nodes, edges }; }, [nodes, edges]);
+  const routeMap = useMemo(() => JSON.stringify([
+    nodes.map(({ id, name, building, floor, xMin, xMax, yMin, yMax, doorX, doorY, assignedBuildings, campusBuildings, campusPosition }) =>
+      [id, name, building, floor, xMin, xMax, yMin, yMax, doorX, doorY, assignedBuildings, campusBuildings, campusPosition]),
+    edges.map(({ id, fromNodeId, toNodeId, isBlocked, weight }) => [id, fromNodeId, toNodeId, isBlocked, weight]),
+  ]), [nodes, edges]);
   const activeBuilding = buildings.includes(building) ? building : buildings[0] || '';
   const scoped = useMemo(() => buildingNodes(nodes, edges, activeBuilding), [nodes, edges, activeBuilding]);
   const floors = useMemo(() => [...new Set(scoped.filter(n => n.type !== 'assembly').map(n => n.floor).filter(Number.isInteger))].sort((a, b) => a - b), [scoped]);
   const activeFloor = floor === 'all' || floors.includes(Number(floor)) ? floor : 'all';
   const selectedNode = scoped.find(n => n.id === selected);
-  const available = scoped.filter(n => (activeFloor === 'all' || n.floor === Number(activeFloor)) && `${n.name} ${n.id}`.toLowerCase().includes(search.toLowerCase()));
+  const visibleOnFloor = node => !campusDirectory || node.type !== 'assembly';
+  const available = scoped.filter(n => visibleOnFloor(n) && (activeFloor === 'all' || n.floor === Number(activeFloor)) && `${n.name} ${n.id}`.toLowerCase().includes(search.toLowerCase()));
   const exits = scoped.filter(n => n.type === 'assembly');
+  const points = campusDirectory ? campusCheckpoints(nodes) : exits;
   const ids = new Set(scoped.map(n => n.id));
   const scopedEdges = edges.filter(e => ids.has(e.fromNodeId) && ids.has(e.toNodeId));
   const blocked = scopedEdges.filter(e => e.isBlocked);
   const selectedEdges = selectedNode ? scopedEdges.filter(e => e.fromNodeId === selected || e.toNodeId === selected) : blocked;
-  const validRoute = !loading && !error && !routing && pendingEdge === null && routeIsValid(route, nodes, edges) ? route : null;
+  const validRoute = routeOrigin && !error && !routing && pendingEdge === null && route?.path?.[0]?.id === routeOrigin
+    && routeIsValid(route, nodes, edges) ? route : null;
   const guidance = useMemo(() => buildGuidedRoute(validRoute, walkingNetwork), [validRoute, walkingNetwork]);
   const directions = useMemo(() => validRoute ? walkingDirections(validRoute, nodes) : [], [validRoute, nodes]);
   useEffect(() => { setGuideStep(null); }, [validRoute]);
   useEffect(() => { if (guideStep !== null) sceneRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [guideStep]);
   const invalidCount = scoped.filter(n => !n.valid).length;
   const roomOccupancy = occupancy.find(r => r.roomId === selected);
-  const sceneNodes = validRoute ? nodes.filter(n => ids.has(n.id) || validRoute.path.some(p => p.id === n.id)) : scoped;
+  const sceneNodes = (validRoute ? nodes.filter(n => ids.has(n.id) || validRoute.path.some(p => p.id === n.id)) : scoped).filter(visibleOnFloor);
 
   useEffect(() => {
     const id = ++requestId.current;
     let cancelled = false;
     setRoute(null); setRouteError('');
-    if (!routeOrigin || loading || error) { setRouting(false); return; }
+    if (!routeOrigin) { setRouting(false); return; }
     setRouting(true);
-    apiRequest(`/nav/route?origin=${encodeURIComponent(routeOrigin)}`, token).then(data => {
+    const controller = new AbortController();
+    apiRequest(`/nav/route?origin=${encodeURIComponent(routeOrigin)}`, token, { signal: controller.signal }).then(data => {
       if (cancelled || id !== requestId.current) return;
-      if (!routeIsValid(data.route, nodes, edges)) throw new Error('The returned route does not match the current map. Refresh and try again.');
+      const graph = currentGraph.current;
+      if (!routeIsValid(data.route, graph.nodes, graph.edges)) throw new Error('The returned route does not match the current map. Refresh and try again.');
       setRoute(data.route);
     }).catch(err => { if (!cancelled && id === requestId.current) setRouteError(err.message); }).finally(() => { if (!cancelled && id === requestId.current) setRouting(false); });
-    return () => { cancelled = true; };
-  }, [routeOrigin, routeAttempt, token, nodes, edges, loading, error]);
+    return () => { cancelled = true; controller.abort(); };
+  }, [routeOrigin, routeAttempt, token, routeMap]);
 
   const select = id => {
     if (!id) return;
@@ -97,17 +110,37 @@ export default function BuildingMap({ token, rawNodes, edges, loading, error, on
     setGuideStep(index);
     setFloor(index === null ? 'all' : String(directions[index].floor));
   };
+  const openCheckpoint = id => {
+    setCampusSelection(id);
+    setShowModel(false);
+  };
   const toggleBlock = async edge => {
-    setPendingEdge(edge.id); setMutationError(''); setRoute(null);
+    setPendingEdge(edge.id); setMutationError('');
     try { await apiRequest('/nav/block', token, { method: 'POST', body: JSON.stringify({ edgeId: edge.id, isBlocked: !edge.isBlocked }) }); await onRefresh(); }
     catch (err) { setMutationError(err.message); } finally { setPendingEdge(null); }
+  };
+  const saveCheckpoint = async ({ id, name, x, y, buildings, guides, bssid, minimumRssi }) => {
+    const endpoint = id ? `/nav/assembly/${encodeURIComponent(id)}` : '/nav/assembly';
+    const result = await apiRequest(endpoint, token, { method: id ? 'PUT' : 'POST',
+      body: JSON.stringify({ name, campusPosition: { x: Number(x), y: Number(y) }, campusBuildings: buildings, campusGuides: guides,
+        checkpointWifi: bssid.trim() ? { bssid, minimumRssi: Number(minimumRssi) } : null }) });
+    await onRefresh();
+    return result.node;
+  };
+  const deleteCheckpoint = async id => {
+    await apiRequest(`/nav/assembly/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+    await onRefresh();
   };
 
   if (campusDirectory && !showModel) return <>
     {error && <div className="notice error" role="alert"><span>{error}</span><button onClick={onRefresh}>Retry map data</button></div>}
+    {routeOrigin && <button type="button" className="text-button campus-back" onClick={() => setShowModel(true)}>Back to indoor route</button>}
     <CampusDirectory directory={campusDirectory === true ? undefined : campusDirectory}
       nodes={nodes} selected={campusSelection} onSelect={setCampusSelection} loadPlan={loadReference}
-      onOpenModel={openModel} onAddBuilding={canManage ? setSetup : undefined} />
+      onOpenModel={openModel} onAddBuilding={canManage ? setSetup : undefined}
+      onSaveCheckpoint={canEditCheckpoints ? saveCheckpoint : undefined}
+      onDeleteCheckpoint={canEditCheckpoints ? deleteCheckpoint : undefined}
+      guideBuilding={validRoute?.campusHandoff?.checkpointId === campusSelection ? validRoute.path[0].building : undefined} />
     {setup !== null && <BuildingSetup token={token} initialBuilding={setup} onClose={() => setSetup(null)} onSaved={setupSaved} />}
   </>;
 
@@ -130,9 +163,9 @@ export default function BuildingMap({ token, rawNodes, edges, loading, error, on
           <div className="directory-footer"><ShieldCheck size={15} /><span>Plan. Navigate. Account.</span></div>
         </aside>
         <div className="map-center" ref={sceneRef}>
-          {scoped.some(n => n.valid) ? <BuildingScene nodes={sceneNodes} network={walkingNetwork} guidance={validRoute ? guidance : null} floor={activeFloor} floors={floors} onFloorChange={setFloor} selected={selected} onSelect={select} showLabels={labels} showConnections={connections} /> : <div className="map-empty"><Building2 size={42} strokeWidth={1} /><h3>{loading ? 'Loading building map' : 'Your building map starts here'}</h3><p>{loading ? 'Retrieving saved spaces and connections…' : 'Add spaces with floor-plan coordinates, then connect the rooms, stairs, and assembly areas.'}</p>{canManage && !loading && <button className="button primary" onClick={() => setEditor('space')}><Plus size={16} />Add first space</button>}</div>}
+          {sceneNodes.some(n => n.valid) ? <BuildingScene nodes={sceneNodes} network={walkingNetwork} guidance={validRoute ? guidance : null} floor={activeFloor} floors={floors} onFloorChange={setFloor} selected={selected} onSelect={select} showLabels={labels} showConnections={connections} campusHandoff={Boolean(validRoute?.campusHandoff)} /> : <div className="map-empty"><Building2 size={42} strokeWidth={1} /><h3>{loading ? 'Loading building map' : 'Your building map starts here'}</h3><p>{loading ? 'Retrieving saved spaces and connections…' : 'Add spaces with floor-plan coordinates, then connect the rooms, stairs, and assembly areas.'}</p>{canManage && !loading && <button className="button primary" onClick={() => setEditor('space')}><Plus size={16} />Add first space</button>}</div>}
           {validRoute && !guidance.issues.length && guideStep !== null && directions[guideStep] && <div className="map-guidance-bar" aria-live="polite"><div><span className="eyebrow">FLOOR {directions[guideStep].floor} · DIRECTION {guideStep + 1} / {directions.length}</span><p>{directions[guideStep].text}</p></div><div><button className="button compact" disabled={guideStep === 0} onClick={() => focusDirection(guideStep - 1)}>Back</button><button className="button compact primary" onClick={() => focusDirection(guideStep < directions.length - 1 ? guideStep + 1 : null)}>{guideStep < directions.length - 1 ? 'Next direction' : 'Complete'}</button></div></div>}
-          <div className="map-legend"><span><i className="legend-room" />Room</span><span><i className="legend-stairs" />Stairway</span><span><i className="legend-assembly" />Assembly area</span><span><i className="legend-blocked" />Blocked link</span><div className="legend-options"><label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} />Labels</label><label><input type="checkbox" checked={connections} onChange={e => setConnections(e.target.checked)} />Walkways</label></div></div>
+          <div className="map-legend"><span><i className="legend-room" />Room</span><span><i className="legend-stairs" />Stairway</span>{!campusDirectory && <span><i className="legend-assembly" />Assembly area</span>}<span><i className="legend-blocked" />Blocked link</span><div className="legend-options"><label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} />Labels</label><label><input type="checkbox" checked={connections} onChange={e => setConnections(e.target.checked)} />Walkways</label></div></div>
         </div>
         <aside className="map-inspector">
           <div className="inspector-heading"><span className="eyebrow">ROUTE PLANNER</span><Route size={15} /></div>
@@ -140,13 +173,21 @@ export default function BuildingMap({ token, rawNodes, edges, loading, error, on
             <div className="selected-space"><div className={`space-icon ${selectedNode.type}`}><MapPin size={20} /></div><div><span className="small muted">Selected space</span><h3>{selectedNode.name}</h3><span className="space-meta">Floor {selectedNode.floor} · {selectedNode.id}</span></div></div>
             {roomOccupancy && <div className="occupancy-inline"><span>Recorded occupants</span><strong>{roomOccupancy.totalHeadcount ?? '—'}</strong></div>}
             {selectedNode.type !== 'assembly' && <button className="text-button" onClick={() => setPlan({ building: selectedNode.building, floor: selectedNode.floor })}>View reference floor plan</button>}
-            <button className="button primary route-button" disabled={routing || loading || Boolean(error) || pendingEdge !== null || !selectedNode.valid || !exits.length} onClick={() => { setFloor('all'); setRouteOrigin(selected); setRouteAttempt(a => a + 1); }}><Navigation size={16} />{routing ? 'Finding route…' : 'Find evacuation route'}</button>
-            {!exits.length && <p className="field-help">Connect an EXIT- assembly destination to enable routing.</p>}
+            {selectedNode.type !== 'assembly' && <>
+              <button type="button" className="button primary route-button" disabled={routing || loading || Boolean(error) || pendingEdge !== null || !selectedNode.valid || !exits.length} onClick={() => { setFloor('all'); setRouteOrigin(selected); setRouteAttempt(a => a + 1); }}>{routing ? 'Finding route…' : 'Find evacuation route'}</button>
+              {!exits.length && <p className="field-help">Connect an assembly destination to enable routing.</p>}
+            </>}
             {routeError && <div className="notice error" role="alert">{routeError}</div>}
-            {validRoute && <RouteGuide route={validRoute} nodes={nodes} guidance={guidance} guideStep={guideStep} onGuideStep={focusDirection} onFloorChange={setFloor} onClear={() => setRouteOrigin('')} />}
+            {validRoute && <RouteGuide route={validRoute} nodes={nodes} guidance={guidance} guideStep={guideStep} onGuideStep={focusDirection} onFloorChange={setFloor}
+              onClear={() => setRouteOrigin('')} onOpenCheckpoint={campusDirectory ? openCheckpoint : undefined} />}
             {canManage && <button className="text-button edit-space" onClick={() => setEditor('space')}><Pencil size={13} />Edit this space</button>}
           </> : <div className="route-placeholder"><div><Navigation size={24} strokeWidth={1.5} /></div><h3>Plan an evacuation route</h3><p>Select a starting room to inspect its exit path and floor-by-floor directions.</p><span><MapPin size={13} />Choose a space on the map</span></div>}
-          <div className="inspector-section"><div className="directory-heading"><span className="eyebrow">ASSEMBLY AREAS</span><DoorOpen size={14} /></div>{exits.map(n => <button className="assembly-item" key={n.id} onClick={() => { setFloor('all'); select(n.id); }}><span className="assembly-mark"><MapPin size={15} /></span><span><strong>{n.name}</strong><small>Configured destination</small></span></button>)}{!exits.length && <p className="field-help">No connected assembly areas.</p>}</div>
+          <div className="inspector-section"><div className="directory-heading"><span className="eyebrow">{campusDirectory ? 'CAMPUS CHECKPOINTS' : 'ASSEMBLY AREAS'}</span><DoorOpen size={14} /></div>
+            {points.map(n => <button className="assembly-item" key={n.id} onClick={() => { if (campusDirectory) openCheckpoint(n.id); else { setFloor('all'); select(n.id); } }}>
+              <span className="assembly-mark"><MapPin size={15} /></span><span><strong>{n.name}</strong><small>{campusDirectory ? 'View on campus map' : 'Configured destination'}</small></span>
+            </button>)}
+            {!points.length && <p className="field-help">{campusDirectory ? 'No checkpoints placed on the campus map.' : 'No connected assembly areas.'}</p>}
+          </div>
           <div className="inspector-section"><div className="directory-heading"><span className="eyebrow">{selectedNode ? 'CONNECTED PATHWAYS' : 'BLOCKED PATHWAYS'}</span><span className={`pill ${blocked.length ? 'amber' : ''}`}>{selectedNode ? selectedEdges.length : blocked.length}</span></div>
             {mutationError && <div className="notice error" role="alert">{mutationError}</div>}
             <div className="pathway-list">{selectedEdges.map(e => <div className="pathway" key={e.id}><div><span className={`space-dot ${e.isBlocked ? 'blocked' : 'clear'}`} /><span>{nodes.find(n => n.id === (e.fromNodeId === selected ? e.toNodeId : e.fromNodeId))?.name || e.fromNodeId}<small>{e.isBlocked ? 'Blocked' : walkingNetwork.links.find(link => link.id === e.id)?.issue ? 'Geometry review needed' : 'Available'} · Cost {e.weight}</small></span></div>{canBlock && <button className={`text-button ${e.isBlocked ? 'green-text' : 'danger-text'}`} disabled={pendingEdge !== null} onClick={() => toggleBlock(e)}>{pendingEdge === e.id ? 'Saving…' : e.isBlocked ? 'Reopen' : 'Block'}</button>}</div>)}</div>
@@ -157,7 +198,7 @@ export default function BuildingMap({ token, rawNodes, edges, loading, error, on
       </div>
       <div className="map-footnote"><span><span className="status-dot" />{loading ? 'Refreshing map…' : 'Rendered from saved building data'}</span><span>Walkways follow saved room boundaries · Confirm doorway positions against the building plan.</span></div>
     </section>
-    {editor && <MapEditor token={token} nodes={nodes} edges={edges} building={activeBuilding} selectedNode={selectedNode} initialMode={editor} onClose={() => setEditor('')} onSaved={onRefresh} />}
+    {editor && <MapEditor token={token} nodes={nodes.filter(node => !node.checkpointOnly)} edges={edges} building={activeBuilding} selectedNode={selectedNode} initialMode={editor} onClose={() => setEditor('')} onSaved={onRefresh} />}
     {setup !== null && <BuildingSetup token={token} initialBuilding={setup} onClose={() => setSetup(null)} onSaved={setupSaved} />}
     {plan && <FloorPlanViewer token={token} plan={plan} onClose={() => setPlan(null)} />}
   </>;

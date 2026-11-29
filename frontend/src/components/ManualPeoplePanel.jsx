@@ -5,6 +5,7 @@ import IssuedCampusPassword from './IssuedCampusPassword';
 
 const staffRoles = ['Student', 'Teacher', 'Drill Coordinator'];
 const emptyPerson = { id: '', name: '', email: '', role: 'Student' };
+const accessActions = [ ['approve', 'Approve'], ['reject', 'Reject'], ['activate', 'Activate'], ['deactivate', 'Deactivate'] ];
 
 export default function ManualPeoplePanel({ token, canManageAdmins = false }) {
   const [users, setUsers] = useState([]);
@@ -85,36 +86,48 @@ export default function ManualPeoplePanel({ token, canManageAdmins = false }) {
     {error && !decision && <div className="notice error" role="alert">{error}</div>}
     {message && <div className="notice success" role="status">{message}</div>}
     {issued && <IssuedCampusPassword {...issued} onDismiss={() => setIssued(null)} />}
-    {adding && <section className="panel padded"><h2>Add person</h2>
-      <form className="campus-form" onSubmit={event => { event.preventDefault(); save('/users', 'POST', { ...form, id: form.id.trim() }); }}>
+    {adding && <section className="panel padded"><h2>{adding === 'authorize' ? 'Authorize an institutional ID' : 'Add person'}</h2>
+      {adding === 'authorize' && <p className="field-help">Check the ID, email and role against the institution’s records before authorizing registration.</p>}
+      <form className="campus-form" onSubmit={event => { event.preventDefault(); save(adding === 'authorize' ? '/users/authorize-id' : '/users', 'POST', { ...form, id: adding === 'authorize' ? form.id : form.id.trim() }); }}>
         <div className="form-grid">
-          <label>Campus ID<input autoFocus required maxLength={64} pattern="[a-zA-Z0-9_\-]+" value={form.id} onChange={change('id')} /></label>
-          <label>Full name<input required maxLength={120} value={form.name} onChange={change('name')} /></label>
+          <label>Campus ID<input autoFocus required maxLength={adding === 'authorize' ? 11 : 64}
+            pattern={adding === 'authorize' ? '[0-9]{2}-[0-9]{4}-[0-9]{3}' : '[a-zA-Z0-9_\\-]+'} placeholder={adding === 'authorize' ? '12-3456-789' : undefined}
+            value={form.id} onChange={change('id')} /></label>
+          {adding !== 'authorize' && <label>Full name<input required maxLength={120} value={form.name} onChange={change('name')} /></label>}
           <label>Institutional email<input required type="email" maxLength={150} value={form.email} onChange={change('email')} /></label>
-          <label>Role<select value={form.role} onChange={change('role')}>{roles.map(role => <option key={role}>{role}</option>)}</select></label>
+          <label>Role<select value={form.role} onChange={change('role')}>{(adding === 'authorize' ? roles.slice(0, 2) : roles).map(role => <option key={role}>{role}</option>)}</select></label>
         </div>
-        <div className="row-actions"><button className="button primary" disabled={busy}>Add person</button>
+        <div className="row-actions"><button className="button primary" disabled={busy}>{adding === 'authorize' ? 'Authorize ID' : 'Add person'}</button>
           <button type="button" className="button" disabled={busy} onClick={() => { setAdding(false); setForm(emptyPerson); }}>Cancel</button></div>
       </form>
     </section>}
     <section className="panel padded">
       <div className="section-heading"><h2>People & access</h2><div className="row-actions">
         <button className="button compact" onClick={() => load(true)} disabled={busy || loading}><RefreshCw size={14} />Refresh</button>
+        <button className="button compact" onClick={() => setAdding('authorize')} disabled={busy || adding}>Authorize ID</button>
         <button className="button primary compact" onClick={() => setAdding(true)} disabled={busy || adding}><Plus size={15} />Add person</button>
       </div></div>
       <input className="directory-search" aria-label="Search people" placeholder="Search name, email or campus ID" value={search} onChange={event => setSearch(event.target.value)} />
       <div className="table-wrap"><table><thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Access</th><th>Actions</th></tr></thead>
         <tbody>{filtered.map(user => {
           const editable = canManageAdmins || user.role !== 'Admin';
+          const active = user.status === 'active';
+          const pending = user.status === 'Pending Approval';
+          const canPerform = { approve: pending && user.passwordReady && user.registrationVerified,
+            reject: pending && user.registrationVerified, activate: user.status === 'locked' && user.passwordReady, deactivate: active && user.passwordReady };
+          const status = pending && !user.passwordReady ? 'Authorized · Awaiting registration' : user.status === 'locked' ? 'Deactivated'
+            : active ? user.passwordReady ? 'Active' : 'Needs password' : user.status;
           return <tr key={user.id}>
             <td><strong>{user.name}</strong><small>{user.id}</small></td><td>{user.email}</td>
-            <td>{editable ? <select value={user.role} aria-label={`Role for ${user.name}`} disabled={busy}
+            <td>{editable && active ? <select value={user.role} aria-label={`Role for ${user.name}`} disabled={busy}
               onChange={event => save(`${personPath(user)}/role`, 'PUT', { role: event.target.value })}>
               {roles.map(role => <option key={role}>{role}</option>)}
             </select> : user.role}</td>
-            <td><span className="pill">{user.status === 'active' && user.passwordReady ? 'Active' : 'Needs password'}</span></td>
+            <td><span className="pill">{status}</span></td>
             <td>{editable && <div className="row-actions">
-              <button className="button compact" disabled={busy} onClick={() => setDecision({ user, remove: false })}>{passwordAction(user)}</button>
+              {active && <button className="button compact" disabled={busy} onClick={() => setDecision({ user, remove: false })}>{passwordAction(user)}</button>}
+              {accessActions.filter(([action]) => canPerform[action]).map(([action, label]) => <button key={action} className="button compact" disabled={busy}
+                onClick={() => save(`${personPath(user)}/access`, 'PUT', { action })}>{label}</button>)}
               <button className="text-button danger-text" disabled={busy} onClick={() => setDecision({ user, remove: true })}>Remove person</button>
             </div>}</td>
           </tr>;

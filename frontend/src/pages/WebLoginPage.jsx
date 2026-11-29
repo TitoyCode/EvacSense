@@ -19,10 +19,10 @@ export default function WebLoginPage({ campus, onLoginSuccess, navigate }) {
   const [success, setSuccess] = useState('');
   const [factor, setFactor] = useState(null);
   const [form, setForm] = useState(emptyForm);
-  const canRequest = !campus?.manualAccounts && (campus?.registration ?? Boolean(campus?.google || campus?.demoAuth));
+  const canRequest = campus?.campusRegistration || (!campus?.manualAccounts && (campus?.registration ?? Boolean(campus?.google || campus?.demoAuth)));
 
   function accept(result) {
-    if (result.user.role === 'Student') {
+    if (result.user.role === 'Student' && !campus?.campusRegistration) {
       setSuccess('Your campus account is active. Sign in to the EvacSense Android app with this account.');
       return;
     }
@@ -64,6 +64,12 @@ export default function WebLoginPage({ campus, onLoginSuccess, navigate }) {
     if (campus.google) { setVerifyIdentity(true); return; }
     setLoading(true);
     try {
+      if (campus.campusRegistration) {
+        const result = await apiRequest('/auth/register-campus', '', { method: 'POST', body: JSON.stringify(form) });
+        setSuccess(result.message);
+        setForm(emptyForm);
+        return;
+      }
       const student = form.role === 'Student';
       let deviceId = localStorage.getItem('evacsense_device');
       if (!deviceId) {
@@ -103,8 +109,10 @@ export default function WebLoginPage({ campus, onLoginSuccess, navigate }) {
     <span className="eyebrow">{campus?.name || 'EvacSense'}</span>
     <h2>{showingRegistration ? 'Request campus access' : 'Sign in to EvacSense'}</h2>
     <p className="auth-intro">{showingRegistration
-      ? 'Choose your role and enter your campus ID. A campus administrator reviews access requests.'
-      : campus?.manualAccounts ? 'Use the campus email and password issued by your administrator.' : 'Sign in to open your workspace.'}</p>
+      ? 'Enter your campus-issued ID, institutional email, and assigned role. Your campus administrator reviews access requests.'
+      : campus?.campusRegistration ? 'Sign in with your institutional email and campus password.'
+        : campus?.manualAccounts ? 'Sign in with your institutional email and the password issued by your administrator.'
+          : 'Sign in to open your workspace.'}</p>
     {campus && !campus.google && !campus.demoAuth && !campus.manualAccounts && <div className="notice warning" role="status">
       {campus.unavailable ? campus.message || 'The campus server is unavailable.' : 'Google sign-in is awaiting configuration by the setup team.'}
     </div>}
@@ -116,16 +124,16 @@ export default function WebLoginPage({ campus, onLoginSuccess, navigate }) {
       </> : <form onSubmit={submitRegistration}>
         {error && <div className="notice error" role="alert">{error}</div>}
         <label>Role<select value={form.role} onChange={change('role')} disabled={loading}>
-          {roles.map(role => <option key={role}>{role}</option>)}
+          {(campus.campusRegistration ? roles.slice(0, 2) : roles).map(role => <option key={role}>{role}</option>)}
         </select></label>
         <label>{form.role === 'Student' ? 'Student ID' : 'Employee ID'}
           <input required value={form.id} onChange={change('id')} disabled={loading}
-            autoComplete="off" maxLength={64} pattern="[a-zA-Z0-9_\-]+" />
+            autoComplete="off" maxLength={11} pattern="[0-9]{2}-[0-9]{4}-[0-9]{3}" title="Use the format ##-####-###" placeholder="12-3456-789" />
         </label>
         {!campus.google && <>
           <label>Full name<input required value={form.name} onChange={change('name')} disabled={loading} autoComplete="name" /></label>
           <label>Institutional email<input type="email" required value={form.email} onChange={change('email')} disabled={loading} autoComplete="email" /></label>
-          <label>Password<input type="password" required value={form.password} onChange={change('password')} disabled={loading} autoComplete="new-password" /></label>
+          <label>Password<input type="password" required minLength={campus.campusRegistration ? 12 : undefined} maxLength={128} value={form.password} onChange={change('password')} disabled={loading} autoComplete="new-password" /></label>
         </>}
         <button className="button primary" disabled={loading}>{loading ? 'Submitting…' : campus.google ? 'Continue to Google verification' : 'Submit registration'}</button>
       </form>}
@@ -141,7 +149,7 @@ export default function WebLoginPage({ campus, onLoginSuccess, navigate }) {
         <a className="auth-recovery" href="/setup">System Admin sign-in</a>}
       {campus?.demoAuth && <button className="auth-recovery" onClick={() => navigate('recovery')}>Forgot your password?</button>}
     </>}
-    <div className="auth-mobile"><Smartphone size={16} /><p>Students sign in to the Android app for navigation and drill check-in. {ANDROID_DOWNLOAD_URL
+    <div className="auth-mobile"><Smartphone size={16} /><p>Use the Android app for indoor navigation and photo check-in. {ANDROID_DOWNLOAD_URL
       ? <a href={ANDROID_DOWNLOAD_URL} download>Download for Android</a>
       : 'Get the app from your campus coordinator.'}</p></div>
   </AuthLayout>;

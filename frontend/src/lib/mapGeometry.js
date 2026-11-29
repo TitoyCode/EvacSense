@@ -65,9 +65,10 @@ export function projectPoint(x, y, z, yaw, elevation) {
 export function routeIsValid(route, nodes, edges) {
   if (!route?.path?.length) return false;
   const ids = new Set(nodes.filter(n => n.valid !== false).map(n => n.id));
-  return route.path.every(n => ids.has(n.id)) && route.path.slice(1).every((n, i) => {
-    const from = route.path[i].id;
-    return edges.some(e => !e.isBlocked && ((e.fromNodeId === from && e.toNodeId === n.id)
-      || (e.toNodeId === from && e.fromNodeId === n.id)));
-  });
+  const connected = (from, to) => edges.some(e => !e.isBlocked && ((e.fromNodeId === from && e.toNodeId === to)
+    || (e.toNodeId === from && e.fromNodeId === to)));
+  const exit = route.campusHandoff?.exitConnection;
+  return route.path.every(n => ids.has(n.id))
+    && route.path.slice(1).every((n, i) => connected(route.path[i].id, n.id))
+    && (!exit || (ids.has(exit) && connected(route.path[route.path.length - 1].id, exit)));
 }

@@ -58,6 +58,8 @@ class TeacherDashboardActivity : CampusSessionActivity() {
 
         findViewById<Button>(R.id.teacherMapButton).setOnClickListener { startActivity(Intent(this, NavigationActivity::class.java)) }
         findViewById<Button>(R.id.teacherConnectionButton).setOnClickListener { startActivity(Intent(this, ConnectionActivity::class.java)) }
+        findViewById<Button>(R.id.teacherCheckpointButton).setOnClickListener { startActivity(Intent(this, TeacherCheckpointActivity::class.java)) }
+        findViewById<Button>(R.id.changePasswordButton).setOnClickListener { showChangePassword() }
         startPollingRoster()
     }
 

@@ -23,6 +23,7 @@
                 <TextView style="@style/Evac.Title" android:text="@string/dashboard_text_confirm_you_are_safe" android:textSize="22sp" />
                 <TextView style="@style/Evac.Body" android:text="@string/dashboard_text_check_in_after_reaching_the_designated_assembly_area" />
                 <Button style="@style/Evac.Secondary" android:id="@+id/checkInButton" android:text="@string/dashboard_text_assembly_check_in" />
+                <Button style="@style/Evac.Secondary" android:id="@+id/peersButton" android:text="@string/peers_title" android:visibility="gone" />
             </LinearLayout>
             <LinearLayout style="@style/Evac.Card" android:id="@+id/photoContainer">
                 <TextView style="@style/Evac.Label" android:text="@string/dashboard_text_identity_photo" />
@@ -33,6 +34,7 @@
             </LinearLayout>
             <TextView style="@style/Evac.Body" android:id="@+id/actionText" android:text="@string/dashboard_text_follow_campus_marshals_and_posted_exit_signs" />
             <Button style="@style/Evac.Secondary" android:id="@+id/connectionButton" android:text="@string/dashboard_text_connection_settings" />
+            <Button style="@style/Evac.Secondary" android:id="@+id/changePasswordButton" android:text="@string/password_change" />
             <Button style="@style/Evac.Secondary" android:id="@+id/logoutButton" android:text="@string/dashboard_text_sign_out" />
         </LinearLayout>
     </LinearLayout>

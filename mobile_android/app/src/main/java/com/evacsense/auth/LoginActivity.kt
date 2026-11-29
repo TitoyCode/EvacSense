@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -65,20 +66,24 @@ class LoginActivity : AppCompatActivity() {
         goToRegisterButton = findViewById(R.id.goToRegisterButton)
 
         passwordToggle.setOnClickListener {
+            val cursor = passwordInput.selectionEnd.coerceIn(0, passwordInput.length())
             isPasswordVisible = !isPasswordVisible
-            if (isPasswordVisible) {
-                passwordInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_close_clear_cancel) // simple icon for hide
-            } else {
-                passwordInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_view)
-            }
-            passwordInput.setSelection(passwordInput.text.length)
+            passwordInput.transformationMethod = if (isPasswordVisible) null else PasswordTransformationMethod.getInstance()
+            passwordToggle.setImageResource(if (isPasswordVisible) R.drawable.ic_password_hide else R.drawable.ic_password_show)
+            passwordToggle.contentDescription = getString(if (isPasswordVisible) R.string.login_hide_password else R.string.login_show_password)
+            passwordInput.setSelection(cursor)
         }
 
         // Initialize dynamic API Service
         authService = ApiClient.getService(this)
-        loadSignInOptions()
+        if (ApiClient.campusDirectory(this) != null) {
+            findViewById<View>(R.id.demoLoginFields).visibility = View.VISIBLE
+            goToRegisterButton.visibility = View.VISIBLE
+            goToRegisterButton.setText(R.string.campus_register)
+            goToRegisterButton.setOnClickListener { openCampusRegistration() }
+        } else {
+            loadSignInOptions()
+        }
 
         findViewById<Button>(R.id.connectionButton).setOnClickListener {
             startActivity(Intent(this, ConnectionActivity::class.java))
@@ -108,10 +113,13 @@ class LoginActivity : AppCompatActivity() {
                 findViewById<View>(R.id.demoLoginFields).visibility = if (demo || manual) View.VISIBLE else View.GONE
                 recoveryButton.visibility = if (demo) View.VISIBLE else View.GONE
                 val registration = campus?.registration == true && google
-                goToRegisterButton.visibility = if (demo || registration) View.VISIBLE else View.GONE
-                goToRegisterButton.text = "Request campus access"
+                val campusRegistration = campus?.campusRegistration == true
+                goToRegisterButton.visibility = if (demo || registration || campusRegistration) View.VISIBLE else View.GONE
+                goToRegisterButton.setText(R.string.campus_register)
                 goToRegisterButton.setOnClickListener {
-                    if (!registration) {
+                    if (campusRegistration) {
+                        openCampusRegistration()
+                    } else if (!registration) {
                         startActivity(Intent(this@LoginActivity, RegisterActivity::class.java))
                     } else {
                         val registrationPage = Uri.parse(ApiClient.baseUrl(this@LoginActivity)).buildUpon().fragment("register").build()
@@ -126,6 +134,10 @@ class LoginActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) showError("Cannot reach your campus. Check Connection settings.")
             }
         })
+    }
+
+    private fun openCampusRegistration() {
+        startActivity(Intent(this, RegisterActivity::class.java).putExtra(RegisterActivity.CAMPUS_REGISTRATION, true))
     }
 
     private fun handleGoogleLogin() {
@@ -229,10 +241,13 @@ class LoginActivity : AppCompatActivity() {
         showLoading(true)
         val request = LoginRequest(email, password)
 
-        authenticate(authService.login(request))
+        val directory = ApiClient.campusDirectory(this)
+        val login = if (directory == null) authService.login(request)
+            else ApiClient.create(directory, followRedirects = false).mobileLogin(request)
+        authenticate(login, directory)
     }
 
-    private fun authenticate(request: Call<AuthResponse>) {
+    private fun authenticate(request: Call<AuthResponse>, directory: String? = null) {
         request.enqueue(object : Callback<AuthResponse> {
             override fun onResponse(call: Call<AuthResponse>, response: Response<AuthResponse>) {
                 if (isFinishing || isDestroyed) return
@@ -248,7 +263,11 @@ class LoginActivity : AppCompatActivity() {
                             showError("Access Denied: ${user.role} accounts must use the EvacSense Web Dashboard.")
                             return
                         }
-                        saveSession(token, user)
+                        if (directory != null && ServerAddress.campusUrl(directory, body.campusId) == null) {
+                            showError("EvacSense could not open your university workspace. Try signing in again.")
+                            return
+                        }
+                        saveSession(token, user, if (directory == null) null else body.campusId)
                         navigateToDashboard(user)
                     }
                 } else {
@@ -299,10 +318,11 @@ class LoginActivity : AppCompatActivity() {
         })
     }
 
-    private fun saveSession(token: String, user: User) {
+    private fun saveSession(token: String, user: User, campusId: String? = null) {
         val sharedPref = getSharedPreferences("evacsense_prefs", Context.MODE_PRIVATE)
         sharedPref.edit().apply {
             putString("auth_token", token)
+            putString("session_campus_id", campusId)
             putString("user_id", user.id)
             putString("user_name", user.name)
             putString("user_email", user.email)

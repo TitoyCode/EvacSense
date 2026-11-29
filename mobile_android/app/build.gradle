@@ -4,6 +4,8 @@ plugins {
 }
 
 def configuredApiUrl = providers.gradleProperty('EVACSENSE_API_URL').orElse(providers.environmentVariable('EVACSENSE_API_URL'))
+def automaticCampus = providers.gradleProperty('EVACSENSE_AUTOMATIC_CAMPUS')
+        .orElse(providers.environmentVariable('EVACSENSE_AUTOMATIC_CAMPUS')).getOrElse('false') == 'true'
 
 android {
     namespace 'com.evacsense.auth'
@@ -13,10 +15,11 @@ android {
         applicationId "com.evacsense.auth"
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName "1.7"
+        versionCode 23
+        versionName "1.22"
         def apiUrl = configuredApiUrl.getOrElse('http://10.0.2.2:5000/')
         buildConfigField 'String', 'API_BASE_URL', groovy.json.JsonOutput.toJson(apiUrl)
+        buildConfigField 'boolean', 'AUTOMATIC_CAMPUS', automaticCampus.toString()
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -79,6 +82,9 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
         URI uri = url ? new URI(url) : null
         if (uri?.scheme != 'https' || !uri.host || uri.userInfo || uri.query || uri.fragment) {
             throw new GradleException('Set EVACSENSE_API_URL to the campus HTTPS API address for a release build.')
+        }
+        if (automaticCampus && !(uri.rawPath in ['', '/'])) {
+            throw new GradleException('Set EVACSENSE_API_URL to the EvacSense HTTPS site root for automatic campus sign-in.')
         }
     }
 }

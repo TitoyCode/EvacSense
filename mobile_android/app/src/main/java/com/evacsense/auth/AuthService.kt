@@ -13,6 +13,32 @@ interface AuthService {
     @POST("api/auth/login")
     fun login(@Body request: LoginRequest): Call<AuthResponse>
 
+    @POST("api/auth/mobile-login")
+    fun mobileLogin(@Body request: LoginRequest): Call<AuthResponse>
+
+    @POST("api/auth/register-campus")
+    fun registerCampus(@Body request: CampusRegistration): Call<AuthResponse>
+
+    @GET("api/student/peers")
+    fun peers(@Header("Authorization") bearerToken: String): Call<PeerRoster>
+
+    @POST("api/student/peers")
+    fun reportPeer(@Header("Authorization") bearerToken: String, @Body request: PeerPhotoReport): Call<AuthResponse>
+
+    @retrofit2.http.PUT("api/auth/password")
+    fun changePassword(@Header("Authorization") bearerToken: String, @Body request: CampusPasswordChange): Call<AuthResponse>
+
+    @GET("api/teacher/checkpoint")
+    fun checkpoint(@Header("Authorization") bearerToken: String, @retrofit2.http.Query("point") point: String,
+        @retrofit2.http.Query("student") student: String): Call<TeacherCheckpoint>
+
+    @POST("api/teacher/checkpoint/{action}")
+    fun checkpointAction(@Header("Authorization") bearerToken: String, @retrofit2.http.Path("action") action: String,
+        @Body request: CheckpointAction): Call<AuthResponse>
+
+    @retrofit2.http.PUT("api/teacher/class-list")
+    fun uploadClassList(@Header("Authorization") bearerToken: String, @Body request: ClassListUpload): Call<ClassListUpload>
+
     @POST("api/auth/google")
     fun googleLogin(@Body request: GoogleLoginRequest): Call<AuthResponse>
 
@@ -144,9 +170,24 @@ data class LoginRequest(
     val password: String
 )
 
+data class CampusPasswordChange(val currentPassword: String, val newPassword: String)
+data class CampusRegistration(val id: String, val name: String, val email: String, val role: String, val password: String)
+data class CheckpointAction(val studentId: String, val pointId: String, val drillId: Long)
+data class ClassListUpload(val studentIds: List<String>)
+data class TeacherCheckpoint(val activeDrill: ActiveDrillDetails?, val points: List<CheckpointPoint>, val students: List<CheckpointStudent>)
+data class CheckpointPoint(val id: String, val name: String)
+data class CheckpointStudent(val id: String, val name: String, val inClass: Boolean, val checkpointName: String?,
+    val verifiedAt: String?, val verifiedBy: String?, val safeAt: String?, val reportedPoint: String?)
+data class PeerRoster(val activeDrill: ActiveDrillDetails?, val points: List<CheckpointPoint>, val students: List<PeerStudent>,
+    val photoVerificationAvailable: Boolean = false)
+data class PeerPhotoReport(val studentId: String, val pointId: String, val drillId: Long, val photo: String, val consent: Boolean)
+data class PeerStudent(val id: String, val name: String, val sections: List<String>, val status: String, val reportedPoint: String?)
+
 data class GoogleLoginRequest(val credential: String)
 data class GoogleChallenge(val clientId: String, val nonce: String)
-data class CampusAuth(val name: String, val google: Boolean, val demoAuth: Boolean, val faceVerification: Boolean, val registration: Boolean, val manualAccounts: Boolean)
+data class CampusAuth(val name: String, val google: Boolean, val demoAuth: Boolean, val faceVerification: Boolean,
+    val registration: Boolean, val manualAccounts: Boolean, val campusRegistration: Boolean = false,
+    val staffCheckpointCheckIn: Boolean = false, val faceVerificationRequired: Boolean = false)
 
 data class MicrosoftSSORequest(
     val email: String,
@@ -199,7 +240,8 @@ data class ActiveDrillDetails(
 
 // Module 2 Request & Response DTOs
 data class ScanPresenceRequest(
-    val scans: List<WifiScan>
+    val scans: List<WifiScan>,
+    val connectedWifi: WifiScan? = null
 )
 
 data class WifiScan(
@@ -257,7 +299,8 @@ data class InstructionStep(
 
 // Module 4 Attendance & Distress DTOs
 data class DetectArrivalRequest(
-    val studentId: String
+    val studentId: String,
+    val checkpointId: String? = null
 )
 
 data class DetectArrivalResponse(
@@ -265,7 +308,8 @@ data class DetectArrivalResponse(
     val action: String,
     val student: UserDetails?,
     val message: String,
-    val errors: List<String>
+    val errors: List<String>,
+    val checkInRequested: Boolean = false
 )
 
 data class UserDetails(
@@ -276,7 +320,8 @@ data class UserDetails(
 
 data class FaceCheckInRequest(
     val studentId: String,
-    val photo: String
+    val photo: String,
+    val checkpointId: String? = null
 )
 
 data class PeerCheckInRequest(
@@ -301,7 +346,9 @@ data class AttendanceDetails(
 data class DistressRequest(
     val studentId: String,
     val location: String,
-    val timestamp: String
+    val timestamp: String,
+    val scans: List<WifiScan>? = null,
+    val connectedWifi: WifiScan? = null
 )
 
 data class DistressResponse(

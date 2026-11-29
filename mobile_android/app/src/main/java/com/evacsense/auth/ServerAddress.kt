@@ -2,6 +2,14 @@ package com.evacsense.auth
 import java.net.URI
 
 object ServerAddress {
+    private val campusIdPattern = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
+
+    fun campusUrl(directory: String, campusId: String?): String? {
+        if (campusId == null || campusId.length > 40 || !campusIdPattern.matches(campusId)) return null
+        val origin = normalize(directory, allowHttp = false)
+        return "${origin}campus/$campusId/"
+    }
+
     fun normalize(value: String, allowHttp: Boolean = BuildConfig.DEBUG): String {
         val uri = try { URI(value.trim()) } catch (_: Exception) { throw IllegalArgumentException("Enter a valid server address.") }
         require((uri.scheme == "https" || (allowHttp && uri.scheme == "http")) && !uri.host.isNullOrBlank()) {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="22dp">
+        <TextView style="@style/Evac.Title" android:text="@string/checkpoint_title" />
+        <TextView style="@style/Evac.Body" android:text="@string/checkpoint_file_help" />
+        <Button style="@style/Evac.Secondary" android:id="@+id/checkpointUpload" android:text="@string/checkpoint_upload" />
+        <TextView style="@style/Evac.Label" android:id="@+id/checkpointDrill" android:text="@string/checkpoint_no_drill" />
+        <TextView style="@style/Evac.Body" android:text="@string/checkpoint_select" />
+        <Spinner android:id="@+id/checkpointPicker" android:layout_width="match_parent" android:layout_height="48dp" />
+        <EditText style="@style/Evac.Input" android:id="@+id/checkpointStudentId" android:hint="@string/checkpoint_student_id"
+            android:inputType="textNoSuggestions" android:maxLength="64" android:importantForAutofill="no" />
+        <Button style="@style/Evac.Secondary" android:id="@+id/checkpointFind" android:text="@string/checkpoint_find" />
+        <TextView style="@style/Evac.Body" android:id="@+id/checkpointStatus" android:accessibilityLiveRegion="polite" />
+        <LinearLayout style="@style/Evac.Card" android:id="@+id/checkpointRows" />
+        <Button style="@style/Evac.Secondary" android:id="@+id/checkpointBack" android:text="@string/connection_text_back" />
+    </LinearLayout>
+</ScrollView>

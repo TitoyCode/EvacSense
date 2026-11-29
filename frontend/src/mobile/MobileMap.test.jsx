@@ -27,8 +27,10 @@ test('waits for detection without a student location input or invented position'
   expect(host.querySelectorAll('.route-line')).toHaveLength(0);
 });
 test('automatically traces the measured position and changes guidance and floor as the student moves', async () => {
-  await receive(data);
+  await receive({ ...data, location: { ...location, method: 'wifi-floor-anchor' } });
+  expect(host.querySelector('.mobile-location-card').textContent).toContain('Closest mapped room');
   expect(host.querySelector('.mobile-live-instruction').textContent).toContain('Leave New laboratory');
+  expect(host.querySelector('.mobile-route-directions li').textContent).toContain('Leave New laboratory');
   expect(host.querySelector('.user-position')).not.toBeNull();
   expect(host.querySelector('.route-start')).toBeNull();
   expect(host.querySelector('.mobile-floors .active').textContent).toBe('Floor 8');
@@ -41,6 +43,42 @@ test('automatically traces the measured position and changes guidance and floor 
 test('labels a two-router reading as a room estimate', async () => {
   await receive({ ...data, location: { ...location, method: 'wifi-room-demo' } });
   expect(host.querySelector('.mobile-location-card').textContent).toContain('Two-router demo · Estimated room center');
+});
+
+test('shows a registered floor on the campus map while its indoor plan is pending', async () => {
+  const workshop = { ...nodes[0], id: 'B11', name: 'School Gymnasium', floor: 1, type: 'room', valid: true };
+  await receive({ ...data, route: null, location: { method: 'wifi-building-floor', name: workshop.name,
+    building: workshop.name, floor: 3 }, campusDirectory: { name: 'CIT', buildings: [workshop] } });
+  expect(host.querySelector('.mobile-location-card').textContent).toContain('School Gymnasium');
+  expect(host.querySelector('.mobile-location-card').textContent).toContain('Floor 3');
+  expect(host.querySelector('.user-position')).not.toBeNull();
+  expect(host.querySelectorAll('.route-line')).toHaveLength(0);
+});
+test('shows the campus checkpoint and treats the last indoor step as an exit approach', async () => {
+  const checkpoint = { id: 'EXIT-CAMPUS', name: 'Outdoor courtyard', campusPosition: { x: 44, y: 59 },
+    campusGuides: { 'New building': [[43, 50], [44, 53]] } };
+  const campusRoute = {
+    path: nodes.slice(2, 3), totalDistance: 0, campusHandoff: { exitConnection: 'EXIT-FIELD', checkpointId: checkpoint.id },
+  };
+  jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    await receive({ ...data, nodes: [...nodes, checkpoint], citDirectory: true,
+      location: { ...location, roomId: 'STAIR-1', x: 12, floor: 1 }, route: campusRoute });
+    expect(host.querySelector('.mobile-live-instruction').textContent).toContain('EXIT APPROACH');
+    expect(host.textContent).not.toContain('ASSEMBLY AREA REACHED');
+    const open = [...host.querySelectorAll('button')].find(button => button.textContent.includes('Show checkpoint on campus map'));
+    await act(async () => open.click());
+    expect(host.querySelector('[aria-label="Checkpoint: Outdoor courtyard"]').getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.campus-outdoor-guide')).not.toBeNull();
+    expect(host.textContent).not.toContain('Check in here');
+    window.MapBridge.checkIn = jest.fn();
+    await receive({ ...data, nodes: [...nodes, checkpoint], citDirectory: true,
+      checkpointArrival: { id: checkpoint.id, requested: false, confirmed: false }, locationState: 'checkpoint', route: null });
+    expect(host.querySelector('.checkpoint-user-position')).not.toBeNull();
+    const checkIn = [...host.querySelectorAll('button')].find(button => button.textContent.includes('Check in here'));
+    await act(async () => checkIn.click());
+    expect(window.MapBridge.checkIn).toHaveBeenCalledTimes(1);
+  } finally { window.scrollTo.mockRestore(); }
 });
 test('blocked paths and stale location updates pause guidance and remove the live position', async () => {
   await receive(data); expect(host.querySelector('.mobile-live-instruction')).not.toBeNull();
